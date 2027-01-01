@@ -1,4 +1,6 @@
 const terms: Record<string, string> = {
+  "Graphics settings":
+    "gpu graphics card display driver webgl 2 software rendering svg blank viewport flicker",
   "Start screen": "home welcome get started beginner examples",
   "Engineering analysis":
     "stress strain displacement probe bend test part force simulation modal vibration thermal heat buckling flow finite element fea",

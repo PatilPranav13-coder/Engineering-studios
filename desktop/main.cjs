@@ -87,7 +87,11 @@ function create() {
       return;
     }
     lastCrash = Date.now();
-    win.webContents.reload();
+    // Start with the SVG viewport after a renderer crash. Do not persist
+    // this override or change the user's normal graphics preference.
+    void win.loadURL(
+      "studio://local/index.html?restarted" + (software ? "&software" : ""),
+    );
   });
   win.on("closed", () => {
     void recovery.endSession(false);

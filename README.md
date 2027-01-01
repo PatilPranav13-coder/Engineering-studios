@@ -4,7 +4,7 @@ Engineering-studios is a platform to design models, assemble prototypes and test
 
 ![Start screen with project actions and the Kestrel X4 example](docs/start.png)
 
-## Start a project in 0.14.6
+## Start a project
 
 - **New design** opens a blank workspace. Choose **Draw a sketch** or **Add a box** to make your first part.
 - **Open project** resumes a saved design. **Import model** puts STEP, STL or OBJ geometry in a separate project. To add geometry to the current project, use **File → Import STEP, STL or OBJ**.
@@ -16,6 +16,14 @@ Press **Ctrl+K** on Windows or **Cmd+K** on Mac to find a tool by typing a task 
 The application is a local desktop CAD workbench for Windows and macOS. Open the four-part bearing flange example, edit dimensions, create basic solids and plot curves and mathematical surfaces. Convert suitable curves into Open CASCADE wires and export them to STEP. Save editable projects as `.estudio` files. No account, Python service or AI key is needed.
 
 [Parameters and history](docs/history.md) · [Editable array](examples/Parametric%20plate%20array.estudio) · [Solid modelling](docs/solids.md) · [Machined plate](examples/Machined%20flange%20plate.estudio) · [Constraint guide](docs/constraints.md) · [Constrained plate](examples/Constrained%20mounting%20plate.estudio) · [Sketching guide](docs/sketch.md) · [Mounting plate](examples/Mounting%20plate.estudio) · [Workspace screenshot](docs/workspace.png) · [Equation Designer screenshot](docs/equation.png) · [Verification](docs/verification.md) · [Equation Designer guide](docs/equations.md) · [Coil layout](examples/Coil%20layout.estudio)
+
+## If the model flickers or goes blank
+
+Open **View → Graphics settings**, click the graphics mode at the bottom of the window or search for **GPU** with Ctrl+K or Cmd+K. Choose **Software** to switch immediately and remember the choice on this computer. Large assemblies can be slower in software mode, with simpler shading and less precise edge visibility. Geometry, analysis and exports stay the same.
+
+**Automatic** tries WebGL 2 and falls back to software if the connection drops. Your model and camera stay in place. Select **Retry WebGL** to try again. If the entire workspace restarts after a crash, look in **Recover projects** and choose **Open copy** for any unsaved work. The restart uses software for this session.
+
+If you cannot reach the settings, start the app with `--software` to disable Electron hardware acceleration and force the software viewport for that launch. [See the graphics dialog](docs/graphics.png).
 
 ## Check a drone arm offline
 
@@ -66,8 +74,8 @@ On Windows, use `npm.cmd` if PowerShell blocks `npm.ps1`. After setup, `npm run 
 
 ## Local packages
 
-- **Windows x64** — Open `release/0.14.8/Engineering Studio-win32-x64/Engineering Studio.exe`. Keep the directory together. For PCs that fail to initialize a GPU, start the same executable with `--software`.
-- **macOS** — Build on the target Mac to produce a native app under `release/0.14.8`. The macOS CI job extracts its ZIP and uses the restored app for desktop tests. Development bundles are unsigned and macOS may block them. Signing, notarization and installation tests on end-user devices are pending.
+- **Windows x64** — Open `release/0.14.9/Engineering Studio-win32-x64/Engineering Studio.exe`. Keep the directory together. For PCs that fail to initialize a GPU, start the same executable with `--software`.
+- **macOS** — Build on the target Mac to produce a native app under `release/0.14.9`. The macOS CI job extracts its ZIP and uses the restored app for desktop tests. Development bundles are unsigned and macOS may block them. Signing, notarization and installation tests on end-user devices are pending.
 
 
 ## Run the drone simulation lab
@@ -157,6 +165,8 @@ Create a new project and press **S → Mounting plate → Check profile**. Selec
 | `npm run test:physics` | Check heat transfer, vibration modes and buckling against analytical references |
 | `npm run smoke -- --physics` | Exercise four study types, field views, speed sweep, reports and project persistence |
 | `node tests/experimental.mjs` | Compare steel-beam modes with published measurements and simulation results |
+| `node tests/graphics.mjs` | Check graphics fallback, camera, picking, undo and saved preferences across launches |
+| `node tests/viewport-recovery.mjs` | Interrupt an isolated test renderer and reopen a saved checkpoint in software mode |
 | `node tests/start.mjs` | Check the start screen, STEP import, suggested faces, undo and guided arm check |
 | `npm run smoke -- --arm` | Compare an editable arm with its reimported STEP solid through stress, vibration, measurements and export |
 | `npm run test:analysis` | Check axial extension, bending, actual arm geometry, stale selections and cancellation |

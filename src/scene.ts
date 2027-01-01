@@ -54,7 +54,49 @@ function free(obj: T.Object3D) {
   obj.clear();
 }
 import type { Trace } from "./analysis/kinematics.ts";
+export type GraphicsProblem = "unavailable" | "lost" | "render" | "restarted";
 export class Scene {
+  private disposed = false;
+  private lastInput?: Parameters<Scene["set"]>;
+  private lastPose?: Item[];
+  problem?: GraphicsProblem;
+  private contextLost = (event: Event) => {
+    if (this.disposed || this.engine.domElement !== event.currentTarget) return;
+    event.preventDefault();
+    this.graphics(true, "lost");
+  };
+  private createWebGL() {
+    // A driver can support WebGL 2 but refuse an antialiased framebuffer.
+    for (const antialias of [true, false]) {
+      const canvas = document.createElement("canvas");
+      let renderer: T.WebGLRenderer | undefined;
+      try {
+        const context = canvas.getContext("webgl2", { antialias, alpha: true });
+        if (!context || context.isContextLost()) continue;
+        renderer = new T.WebGLRenderer({
+          canvas,
+          context,
+          alpha: true,
+          antialias,
+        });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        canvas.addEventListener("webglcontextlost", this.contextLost);
+        return renderer;
+      } catch {
+        if (renderer) this.releaseRenderer(renderer);
+      }
+    }
+  }
+  private releaseRenderer(engine: Scene["engine"]) {
+    if (!(engine instanceof T.WebGLRenderer)) return;
+    engine.domElement.removeEventListener("webglcontextlost", this.contextLost);
+    try {
+      engine.dispose();
+      if (!engine.getContext().isContextLost()) engine.forceContextLoss();
+    } catch {
+      // The driver may already have torn down the context.
+    }
+  }
   private track?: Trace;
   private trajectory = document.createElement("canvas");
   trace(data?: Trace) {
@@ -139,26 +181,9 @@ export class Scene {
     this.host = host;
     this.pick = pick;
     this.update = update;
-    const canvas = document.createElement("canvas");
-    try {
-      const context =
-        !forceSoftware &&
-        canvas.getContext("webgl2", { antialias: true, alpha: true });
-      if (!context) throw Error();
-      this.engine = new T.WebGLRenderer({
-        canvas,
-        context,
-        alpha: true,
-        antialias: true,
-      });
-      this.engine.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-      canvas.addEventListener("webglcontextlost", (e) => {
-        e.preventDefault();
-        this.fallback();
-      });
-    } catch {
-      this.engine = new SVGRenderer();
-    }
+    const gl = forceSoftware ? undefined : this.createWebGL();
+    this.engine = gl ?? new SVGRenderer();
+    if (!gl && !forceSoftware) this.problem = "unavailable";
     host.replaceChildren(this.engine.domElement, this.labels);
     this.labels.style.cssText = "pointer-events:none;overflow:hidden";
     this.scene.add(this.content, this.helpers);
@@ -181,18 +206,35 @@ export class Scene {
     host.addEventListener("contextmenu", this.context);
     this.resize();
   }
-  fallback() {
+  graphics(software: boolean, problem?: GraphicsProblem) {
+    if (this.disposed) return;
+    this.problem = problem;
+    if (this.software === software) return;
+    const next = software ? new SVGRenderer() : this.createWebGL();
+    if (!next) {
+      this.problem = "unavailable";
+      return;
+    }
     const target = this.controls.target.clone();
+    const position = this.camera.position.clone();
+    const old = this.engine;
     this.controls.dispose();
-    this.engine = new SVGRenderer();
-    // Thick WebGL lines must be rebuilt as SVG paths after context loss.
-    this.host.dispatchEvent(new CustomEvent("fallback"));
-    this.host.replaceChildren(this.engine.domElement, this.labels);
+    this.engine = next;
+    this.host.replaceChildren(next.domElement, this.labels);
     if (this.track) this.host.append(this.trajectory);
     this.controls = this.bind();
+    this.camera.position.copy(position);
     this.controls.target.copy(target);
     this.controls.update();
+    // Shader-based lines need different geometry for SVG. Rebuild here
+    // so the assistant preview and the main workspace behave identically.
+    const pose = this.lastPose;
+    if (this.lastInput) this.set(...this.lastInput);
+    if (pose) this.pose(pose);
+    this.releaseRenderer(old);
     this.resize();
+    if (problem)
+      this.host.dispatchEvent(new CustomEvent("fallback", { detail: problem }));
   }
   bind() {
     const c = new OrbitControls(this.camera, this.engine.domElement);
@@ -264,7 +306,18 @@ export class Scene {
         this.camera.far = limit;
         this.camera.updateProjectionMatrix();
       }
-      this.engine.render(this.scene, this.camera);
+      if (this.engine instanceof T.WebGLRenderer) {
+        try {
+          if (this.engine.getContext().isContextLost()) {
+            this.graphics(true, "lost");
+            return;
+          }
+          this.engine.render(this.scene, this.camera);
+        } catch {
+          this.graphics(true, "render");
+          return;
+        }
+      } else this.engine.render(this.scene, this.camera);
       this.drawPath();
       for (const { at, label } of this.notes) {
         const p = at.clone().project(this.camera);
@@ -365,6 +418,8 @@ export class Scene {
     overlay?: Overlay,
     review?: ReviewOverlay,
   ) {
+    this.lastInput = [items, meshes, ids, s, hit, overlay, review];
+    this.lastPose = undefined;
     this.settings = s;
     this.sectioning = !!overlay?.section;
     this.gearLayout = items.some(
@@ -780,6 +835,7 @@ export class Scene {
   }
   // During playback only the rigid transforms change. Reuse all OCCT meshes.
   pose(items: Item[]) {
+    this.lastPose = items;
     const byId = new Map(items.map((i) => [i.id, i]));
     for (const group of this.content.children) {
       const part = byId.get(group.name);
@@ -861,6 +917,9 @@ export class Scene {
     );
   };
   dispose() {
+    this.disposed = true;
+    this.lastInput = undefined;
+    this.lastPose = undefined;
     cancelAnimationFrame(this.frame);
     this.observer.disconnect();
     this.controls.dispose();
@@ -868,7 +927,7 @@ export class Scene {
     this.host.removeEventListener("pointerup", this.release, true);
     this.host.removeEventListener("contextmenu", this.context);
     free(this.scene);
-    if (this.engine instanceof T.WebGLRenderer) this.engine.dispose();
+    this.releaseRenderer(this.engine);
     this.host.replaceChildren();
   }
 }

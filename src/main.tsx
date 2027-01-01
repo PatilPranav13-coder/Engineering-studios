@@ -1,4 +1,12 @@
 import { useMemo, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  Graphics,
+  explanations,
+  forcedSoftware,
+  recovering,
+  prefersSoftware,
+  type GraphicsState,
+} from "./Graphics.tsx";
 import { Assistant } from "./assistant/Assistant.tsx";
 import { StudyEditor } from "./analysis/StudyEditor.tsx";
 import type { Job, Result } from "./analysis/study.ts";
@@ -238,9 +246,38 @@ function App() {
   const copiedJoints = useRef<Joint[]>([]);
   const copiedLinks = useRef<Variables["bindings"]>([]);
   const [canPaste, setPaste] = useState(false);
-  const isSoftware = useRef(
-    new URLSearchParams(location.search).has("software"),
-  );
+  const [graphics, setGraphics] = useState<GraphicsState>(() => {
+    const preferred = prefersSoftware();
+    return { preferred, software: forcedSoftware || preferred || recovering };
+  });
+  const graphicsTitle = "Graphics settings";
+  function chooseGraphics(preferred: boolean) {
+    const viewport = scene.current;
+    if (!viewport || forcedSoftware) return;
+    viewport.graphics(preferred);
+    let unsaved = false;
+    try {
+      localStorage.setItem(
+        "studioGraphics",
+        preferred ? "software" : "automatic",
+      );
+    } catch {
+      unsaved = true;
+    }
+    setGraphics({
+      preferred,
+      software: viewport.software,
+      problem: viewport.problem,
+      unsaved,
+    });
+    message(
+      viewport.problem
+        ? explanations[viewport.problem]
+        : viewport.software
+          ? "Software viewport active."
+          : "WebGL 2 viewport active.",
+    );
+  }
   const pickRef = useRef<Scene["pick"]>(() => {});
   function update(t: Tab) {
     setTabs((old) => old.map((v, i) => (i === index ? t : v)));
@@ -289,12 +326,20 @@ function App() {
       (s, q) => {
         setScale(s);
         setOrient(q);
-        isSoftware.current = viewport.software;
       },
-      isSoftware.current,
+      graphics.software,
     );
     scene.current = viewport;
-    const fallback = () => configure({});
+    const syncGraphics = (problem = viewport.problem) => {
+      setGraphics((current) => ({
+        ...current,
+        software: viewport.software,
+        problem,
+      }));
+      if (problem) message(explanations[problem]);
+    };
+    syncGraphics(recovering ? "restarted" : viewport.problem);
+    const fallback = () => syncGraphics();
     viewport.host.addEventListener("fallback", fallback);
     return () => {
       viewport.host.removeEventListener("fallback", fallback);
@@ -1173,6 +1218,7 @@ function App() {
       cmd("Grid", () => configure({ grid: !settings.grid }), "G"),
       cmd("Axes", () => configure({ axes: !settings.axes })),
       cmd("Edges", () => configure({ edges: !settings.edges })),
+      cmd(graphicsTitle, () => setDialog(graphicsTitle)),
     ],
     Insert: [
       cmd("Box", () => add("Box")),
@@ -1843,7 +1889,18 @@ function App() {
         <span className={pending || busy ? "waiting" : ""} />
         {pending || busy ? "Working" : "Ready"}
         <i />
-        {isSoftware.current ? "Software · SVG" : "WebGL 2"}
+        <button
+          className={"graphics-switch" + (graphics.problem ? " warn" : "")}
+          aria-label={graphicsTitle}
+          title={
+            graphics.problem
+              ? explanations[graphics.problem] + " Open graphics settings."
+              : graphicsTitle
+          }
+          onClick={() => setDialog(graphicsTitle)}
+        >
+          {graphics.software ? "Software · SVG" : "WebGL 2"}
+        </button>
         <i />
         {settings.perspective ? "Perspective" : "Orthographic"}
         <div className="grow" />
@@ -1895,65 +1952,73 @@ function App() {
           {list(menus[menu.name])}
         </div>
       )}
-      {dialog && (
-        <div className="shade" onClick={() => setDialog("")}>
-          <div role="dialog" onClick={(e) => e.stopPropagation()}>
-            <div className="paneltitle">
-              {dialog}
-              {icon(L.X, "Close", () => setDialog(""))}
+      {dialog === graphicsTitle ? (
+        <Graphics
+          state={graphics}
+          choose={chooseGraphics}
+          close={() => setDialog("")}
+        />
+      ) : (
+        dialog && (
+          <div className="shade" onClick={() => setDialog("")}>
+            <div role="dialog" onClick={(e) => e.stopPropagation()}>
+              <div className="paneltitle">
+                {dialog}
+                {icon(L.X, "Close", () => setDialog(""))}
+              </div>
+              {dialog === "Commands" ? (
+                <CommandSearch commands={all} run={run} />
+              ) : dialog === "Keyboard shortcuts" ? (
+                list(all.filter((c) => c.shortcut))
+              ) : dialog === "About" ? (
+                <p>
+                  {productName} {version}
+                  <br />
+                  Uses Open CASCADE Technology under LGPL 2.1 with the OCCT
+                  exception, via Replicad and OpenCascade.js. See the included
+                  notices and source links.
+                  <br />
+                  Equations retain editable samples. Use the inspector to build
+                  and export a CAD wire. File → Export STEP includes visible
+                  solids only.
+                </p>
+              ) : (
+                <p>
+                  Drag to orbit. Use the middle or right button to pan and
+                  scroll to zoom. Shift-click to select several objects. Press F
+                  to fit the view or 1 to return to isometric.
+                  <br />
+                  <br />
+                  Choose a solid and edit its dimensions. Press Enter to apply
+                  each field. Click empty space to rename the project. Use
+                  Measure for kernel volume and area.
+                  <br />
+                  <br />
+                  Press B for solid tools or X for extrusion. Use Insert for
+                  cones, tori and prisms. Press S to sketch. Choose a flat face
+                  first to draw on it. Check the profile and finish to save it
+                  to the model. Select Constraints to link geometry or try
+                  Constrained plate in a new sketch.
+                  <br />
+                  Press A to review an assembly or J for joints and motion.
+                  Select a parent and Shift-select a child, then add a joint.
+                  Use File to open a gearbox or quadcopter. Apply a pose before
+                  saving or exporting it.
+                  <br />
+                  Press E to plot a curve. Double-click a saved equation in the
+                  tree to edit it. Use Ctrl on Windows or Command on Mac with S
+                  to save an editable project.
+                </p>
+              )}
             </div>
-            {dialog === "Commands" ? (
-              <CommandSearch commands={all} run={run} />
-            ) : dialog === "Keyboard shortcuts" ? (
-              list(all.filter((c) => c.shortcut))
-            ) : dialog === "About" ? (
-              <p>
-                {productName} {version}
-                <br />
-                Uses Open CASCADE Technology under LGPL 2.1 with the OCCT
-                exception, via Replicad and OpenCascade.js. See the included
-                notices and source links.
-                <br />
-                Equations retain editable samples. Use the inspector to build
-                and export a CAD wire. File → Export STEP includes visible
-                solids only.
-              </p>
-            ) : (
-              <p>
-                Drag to orbit. Use the middle or right button to pan and scroll
-                to zoom. Shift-click to select several objects. Press F to fit
-                the view or 1 to return to isometric.
-                <br />
-                <br />
-                Choose a solid and edit its dimensions. Press Enter to apply
-                each field. Click empty space to rename the project. Use Measure
-                for kernel volume and area.
-                <br />
-                <br />
-                Press B for solid tools or X for extrusion. Use Insert for
-                cones, tori and prisms. Press S to sketch. Choose a flat face
-                first to draw on it. Check the profile and finish to save it to
-                the model. Select Constraints to link geometry or try
-                Constrained plate in a new sketch.
-                <br />
-                Press A to review an assembly or J for joints and motion. Select
-                a parent and Shift-select a child, then add a joint. Use File to
-                open a gearbox or quadcopter. Apply a pose before saving or
-                exporting it.
-                <br />
-                Press E to plot a curve. Double-click a saved equation in the
-                tree to edit it. Use Ctrl on Windows or Command on Mac with S to
-                save an editable project.
-              </p>
-            )}
           </div>
-        </div>
+        )
       )}
       {assistant && (
         <Assistant
           project={doc}
           selected={selected?.id}
-          software={isSoftware.current}
+          software={graphics.software}
           light={settings.light}
           close={() => setAssistant(false)}
           apply={({ model, ids }, edit) => {

@@ -1,0 +1,101 @@
+footer .graphics-switch {
+  padding: 2px 4px;
+  font-size: inherit;
+  color: inherit;
+}
+footer .graphics-switch.warn {
+  color: #ffb572;
+}
+.light footer .graphics-switch.warn {
+  color: #9b4100;
+}
+.graphics-panel {
+  width: min(440px, 93vw);
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bar);
+  color: var(--text);
+  padding: 20px;
+  box-shadow: 0 18px 60px #0005;
+}
+.graphics-panel::backdrop {
+  background: #090e1980;
+}
+.graphics-title,
+.graphics-actions,
+.graphics-panel label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.graphics-title h2 {
+  font-size: 17px;
+  flex: 1;
+  margin: 0;
+}
+.graphics-title > svg.lucide {
+  width: 20px;
+  height: 20px;
+  color: var(--accent);
+}
+.graphics-current {
+  margin: 16px 0;
+  padding: 12px;
+  background: var(--active);
+  border-radius: 7px;
+}
+.graphics-panel p,
+.graphics-panel small {
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 5px 0 0;
+  display: block;
+}
+.graphics-panel fieldset {
+  margin: 0;
+  border: none;
+  padding: 0;
+}
+.graphics-panel legend {
+  font-size: 12px;
+  color: var(--muted);
+  padding: 0 0 8px;
+}
+.graphics-panel label {
+  align-items: flex-start;
+  border: 1px solid var(--border);
+  margin-bottom: 8px;
+  padding: 12px;
+  cursor: pointer;
+  border-radius: 7px;
+}
+.graphics-panel label:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--base);
+}
+.graphics-panel small,
+.graphics-panel > p {
+  color: var(--muted);
+}
+.graphics-panel input[type="radio"] {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+  appearance: auto;
+  accent-color: var(--accent);
+  margin: 2px 0 0;
+}
+.graphics-actions {
+  margin-top: 18px;
+  justify-content: flex-end;
+}
+.graphics-panel .graphics-done {
+  background: #2268cc;
+  color: white;
+  padding: 8px 20px;
+}
+.graphics-panel :focus-visible,
+footer .graphics-switch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

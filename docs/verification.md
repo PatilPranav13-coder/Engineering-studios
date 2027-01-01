@@ -1,5 +1,11 @@
 # Desktop verification
 
+## Engineering Studio 0.14.9 graphics and recovery
+
+After building, run `node tests/graphics.mjs`. With WebGL 2 available the test drops a live context using the browser extension, checks the camera and zoom in SVG, denies a retry, then restores WebGL. The test also checks editing in software, saving and reopening, the remembered preference and forced software mode. [View the recovery dialog](graphics.png).
+
+Run `node tests/viewport-recovery.mjs` to interrupt the renderer of a separate test application after a 73 mm edit reaches its recovery checkpoint. The test opens the copy from the restarted workspace and checks that the normal graphics preference was preserved. A checkpoint can miss changes made immediately before an interruption. Driver faults and performance still need testing across physical devices.
+
 ## Engineering Studio 0.14.5 displacement probe
 
 Run `npm run test:analysis` for axial surface and interior displacement, bending sign and an out-of-mesh rejection. Run `node --test tests/arm.test.mjs` for coordinate mapping, historical readings and invalid project data. After a build, `npm run smoke -- --arm` exercises the probe using the [Kestrel case](analysis.md#compare-a-displacement-measurement), synthetic readings, report export and project reopening. The [demo video](arm-check.mp4) was captured on 0.14.3 before the probe was added. The [usability pilot](pilot/README.md) is for actual observed sessions.
@@ -145,6 +151,6 @@ The tests created and measured geometry, edited dimensions, exercised undo and r
 
 The initial runs exposed ambiguous field labels, an obscured equation preview and a stale transform during vertex selection. The current screenshots and regression tests reflect those fixes.
 
-The Windows executable was also started outside the test harness and reported a responsive bearing flange window. The Mac arm64 and x64 ZIPs passed archive CRC checks, CPU header, symlink and executable-mode checks, and app file comparisons. The native macOS workflow runs the application from source. The Windows-assembled ZIPs need separate on-device checks. These unsigned builds are intended for local development. For current stress checks, see the [analysis benchmarks](analysis.md). Broad graphics hardware compatibility remains unverified.
+The Windows executable was also started outside the test harness and reported a responsive bearing flange window. The Mac arm64 and x64 ZIPs passed archive CRC checks, CPU header, symlink and executable-mode checks, and app file comparisons. The current macOS workflow extracts and runs the packaged application. The Windows-assembled ZIPs need separate on-device checks. These unsigned builds are intended for local development. For current stress checks, see the [analysis benchmarks](analysis.md). Broad graphics hardware compatibility remains unverified.
 
 Release archive digests are recorded in `release/SHA256SUMS.txt`.

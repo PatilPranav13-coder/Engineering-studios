@@ -12,6 +12,7 @@ const commands = [
   { name: "Export STL · visible bodies" },
   { name: "Design assistant" },
   { name: "Start screen" },
+  { name: "Graphics settings" },
 ];
 test("task words prioritize the active design over unrelated names or examples", () => {
   for (const [input, expected] of [
@@ -22,6 +23,8 @@ test("task words prioritize the active design over unrelated names or examples",
     ["AI", "Design assistant"],
     ["drone load", "Drone arm study"],
     ["home", "Start screen"],
+    ["gpu", "Graphics settings"],
+    ["blank viewport", "Graphics settings"],
   ])
     assert.equal(matchingCommands(commands, input)[0]?.name, expected, input);
 });

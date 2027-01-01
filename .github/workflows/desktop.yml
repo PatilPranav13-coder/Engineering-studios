@@ -46,6 +46,8 @@ jobs:
           test -x "$restored/Engineering Studio.app/Contents/Resources/app/desktop/analysis/python/bin/python3.11"
           echo "STUDIO_EXE=$exe" >> "$GITHUB_ENV"
       - run: node tests/updates.mjs
+      - run: node tests/graphics.mjs
+      - run: node tests/viewport-recovery.mjs
       - run: node tests/start.mjs
       - run: node tests/recovery.mjs
       - run: npm run smoke -- --arm
