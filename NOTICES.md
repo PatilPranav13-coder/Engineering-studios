@@ -1,0 +1,25 @@
+# Runtime notices
+
+The optional on-device assistant uses [ONNX Runtime Web 1.22.0](https://github.com/microsoft/onnxruntime/tree/v1.22.0) under the [MIT license](https://github.com/microsoft/onnxruntime/blob/v1.22.0/LICENSE). Copyright (c) Microsoft Corporation. See also [third-party notices](https://github.com/microsoft/onnxruntime/blob/v1.22.0/ThirdPartyNotices.txt).
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions.
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+The quantized model and vocabulary are the unmodified [Xenova all-MiniLM-L6-v2 conversion](https://huggingface.co/Xenova/all-MiniLM-L6-v2/tree/751bff37182d3f1213fa05d7196b954e230abad9) of the [Sentence Transformers model](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2), Apache License 2.0. See Apache-2.0.txt. Studio generates its own engineering phrase index. Ollama and separately installed models are optional and distributed independently.
+
+The optional local analysis process embeds CPython 3.11.17 from [python-build-standalone](https://github.com/astral-sh/python-build-standalone), [NumPy](https://numpy.org/) 2.2.6, [SciPy](https://scipy.org/) 1.15.3, [scikit-fem](https://github.com/kinnala/scikit-fem) 11.0.0 and [Gmsh](https://gmsh.info/) 4.13.1. The worker runs as a separate process, importing these libraries from desktop/analysis/site. See the package metadata, individual LICENSE files and Gmsh share/doc/gmsh notices. Gmsh is GPLv2 or later. Review [its license](https://gmsh.info/doc/texinfo/gmsh.html#License) and [matching source](https://gmsh.info/src/gmsh-4.13.1-source.tgz), runtime and linked library obligations and source distribution before sharing development bundles externally.
+
+This development build uses [FreeCAD PlaneGCS and the Salusoft89 WebAssembly bindings](https://github.com/tektyra-labs/planegcs/tree/9d26baef0b240fe0eef4186d4e5e5e66ec3620b7) from @salusoft89/planegcs 1.3.0. Copyright FreeCAD contributors and binding authors Miroslav Šerý and Jiří Hon, Salusoft89, 2023. The binding headers specify GNU LGPL 2.1 or later. The npm metadata says LGPL 2.0 or later. This build includes the package's GNU LGPL 2.1 text as PlaneGCS-LGPL-2.1.txt. The library is supplied without warranty.
+
+The unmodified solver binary is separately replaceable under dist/assets/planegcs-*.wasm. Keep the original filename and compatible interface when replacing it. For changes to the bindings, use the linked source and build instructions, replace the local dependency, run npm run build and repackage. Modification and reverse engineering for debugging modifications to the library are permitted. Before redistribution verify component notices and supply matching sources, build and relinking materials for the library and bindings.
+
+This software uses Open CASCADE Technology (OCCT), copyright Open Cascade SAS and contributors, under the GNU Lesser General Public License version 2.1 with the OCCT exception. See [OCCT licensing and exception](https://github.com/Open-Cascade-SAS/OCCT/blob/master/OCCT_LGPL_EXCEPTION.txt) and [OCCT sources](https://github.com/Open-Cascade-SAS/OCCT).
+
+Replicad (MIT) and replicad-opencascadejs (LGPL-2.1-only) provide the JavaScript interface and WebAssembly build. The bundle includes LGPL-2.1.txt and dist/THIRD-PARTY.md. See the [binding source and build instructions at the package revision](https://github.com/sgenoud/replicad/tree/5e4ad9bb5a35bb9ae0571e91c25fa1897ba0570c/packages/replicad-opencascadejs) and the [OpenCascade.js build system](https://github.com/TAuCAD/opencascade.js).
+
+The kernel is a separate file under dist/assets/replicad_single-*.wasm. An interface-compatible build can replace that file under the same name. For changes to bindings, install the modified package in the source workspace, rebuild the app and run the tests. Modifying the library and reverse engineering for debugging such modifications is permitted.
+
+See the bundled Chromium and Electron license files and generated frontend dependency notices. These builds are for local development. Before external distribution, review all notices and provide the corresponding kernel sources, build inputs and relinking materials for the shipped version.

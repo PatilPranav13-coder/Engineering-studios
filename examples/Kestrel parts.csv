@@ -1,0 +1,29 @@
+﻿Item,Component,Group,Feature,Quantity,Density (kg/m3),Each (g),Total (g)
+1,"Lower deck","Frame","Frame plate",2,1550,20.63070,41.26141
+2,"Rear right arm","Multiple","Motor arm",4,1550,14.85490,59.41961
+3,"Rear right motor","Multiple","Motor",4,3350,31.46379,125.85516
+4,"Rear right rotor · CW","Multiple","Propeller",2,1200,3.82372,7.64744
+5,"Rear right cap","Multiple","Prism",4,2700,0.38911,1.55645
+6,"Rear right pin","Multiple","Cylinder",4,7800,0.60648,2.42594
+7,"Rear right bolt","Multiple","Prism",4,7800,0.29546,1.18185
+8,"Rear left rotor · CCW","Multiple","Propeller",2,1200,3.82372,7.64744
+9,"Controller envelope","Electronics","Rounded box",1,1700,7.11621,7.11621
+10,"Battery pack","Electronics","Rounded box",1,1850,110.32258,110.32258
+11,"Front strap","Electronics","Rounded box",2,1100,0.50544,1.01087
+12,"Strap return LF","Electronics","Box",1,1100,0.30360,0.30360
+13,"Strap return LR","Electronics","Box",1,1100,0.30360,0.30360
+14,"Strap return RF","Electronics","Box",1,1100,0.30360,0.30360
+15,"Strap return RR","Electronics","Box",1,1100,0.30360,0.30360
+16,"Charge indicator","Electronics","Rounded box",1,1200,0.22450,0.22450
+17,"Status strip 1","Electronics","Box",1,1300,0.00546,0.00546
+18,"Status strip 2","Electronics","Box",1,1300,0.00546,0.00546
+19,"Status strip 3","Electronics","Box",1,1300,0.00546,0.00546
+20,"Camera body","Camera","Rounded box",1,1700,17.14665,17.14665
+21,"Lens barrel","Camera","Cylinder",1,1600,2.57359,2.57359
+22,"Lens glass","Camera","Cylinder",1,2300,0.26012,0.26012
+23,"Left skid","Landing gear","Rounded box",1,1150,2.59630,2.59630
+24,"Left front leg","Landing gear","Cylinder",1,1500,0.67858,0.67858
+25,"Left rear leg","Landing gear","Cylinder",1,1500,0.67858,0.67858
+26,"Right skid","Landing gear","Rounded box",1,1150,2.59630,2.59630
+27,"Right front leg","Landing gear","Cylinder",1,1500,0.67858,0.67858
+28,"Right rear leg","Landing gear","Cylinder",1,1500,0.67858,0.67858

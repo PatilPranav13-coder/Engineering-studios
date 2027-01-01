@@ -1,0 +1,41 @@
+name: Desktop
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - uses: astral-sh/setup-uv@v7
+      - run: npm ci
+      - run: npm run setup:assistant
+      - run: npm run setup:analysis
+      - run: npm run test:analysis
+      - run: npm run test:physics
+      - run: npm run test:flow
+      - run: npm test
+      - run: npm run package
+      - run: npm run smoke
+      - run: npm run smoke -- --software
+      - name: Archive Mac with permissions and links
+        if: runner.os == 'macOS'
+        run: ditto -c -k --keepParent release/*/*/*.app release/EngineeringStudio.zip
+      - uses: actions/upload-artifact@v4
+        if: success() && runner.os == 'macOS'
+        with:
+          name: EngineeringStudio-macOS
+          path: release/EngineeringStudio.zip
+      - uses: actions/upload-artifact@v4
+        if: success() && runner.os == 'Windows'
+        with:
+          name: EngineeringStudio-Windows
+          path: release/

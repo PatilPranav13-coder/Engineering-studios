@@ -1,0 +1,115 @@
+.sketch select {
+  height: auto;
+  min-height: 29px;
+}
+.dim-edit {
+  cursor: text;
+}
+.dim-edit:hover rect {
+  fill: var(--active);
+  stroke-width: 2;
+}
+@media (max-width: 1150px) {
+  .rel-caption {
+    display: none;
+  }
+}
+.sketch.relations-open[open] {
+  grid-template-columns: 202px minmax(0, 1fr) 305px;
+}
+.sketch .rel-status {
+  margin-left: 5px;
+  border: 1px solid var(--border);
+  font-weight: 500;
+  color: var(--accent);
+}
+.sketch .rel-status.solved,
+.rel-overlay {
+  color: #58d7b0;
+}
+.light .rel-status.solved,
+.light .rel-overlay {
+  color: #087765;
+}
+.sketch .rel-status.over,
+.rel-redundant,
+.rel-row.redundant b {
+  color: #e29a36;
+}
+.rel-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 13px 0 5px;
+}
+.rel-summary span,
+.relations form label,
+.rel-row small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.relations form {
+  display: grid;
+  gap: 7px;
+  border-bottom: 1px solid var(--border);
+  padding: 6px 2px 10px;
+}
+.relations form label {
+  display: grid;
+  gap: 4px;
+}
+.relations form input,
+.relations form select {
+  font-size: 12px;
+  width: 100%;
+  color: var(--text);
+}
+.relations form button.sk-action {
+  background: var(--active);
+  color: var(--accent);
+}
+.rel-row {
+  border-top: 1px solid var(--line);
+  padding: 5px 4px 8px;
+}
+.rel-row.active {
+  background: var(--active);
+  border-radius: 5px;
+}
+.rel-row > div {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.rel-row b {
+  font-size: 12px;
+  font-weight: 500;
+  flex: 1;
+}
+.rel-row input {
+  font-size: 12px;
+  padding: 4px 5px;
+  width: 70px;
+  color: var(--accent);
+  text-align: right;
+}
+.rel-row > div > svg {
+  color: var(--muted);
+}
+.rel-row button {
+  padding: 3px;
+  color: var(--muted);
+}
+.rel-row > small {
+  display: block;
+  padding-left: 21px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1100px) {
+  .sketch.relations-open[open] {
+    grid-template-columns: 194px minmax(0, 1fr) 278px;
+  }
+  .sk-head strong {
+    max-width: 12vw;
+  }
+}

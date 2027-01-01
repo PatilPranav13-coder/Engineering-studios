@@ -1,0 +1,44 @@
+{
+  "name": "engineering-studio",
+  "productName": "Engineering Studio",
+  "version": "0.13.0",
+  "private": true,
+  "type": "module",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "setup:assistant": "node desktop/setup-assistant.mjs && node desktop/index-assistant.mjs",
+    "setup:analysis": "node desktop/setup-analysis.mjs",
+    "test:flow": "node tests/flow.mjs",
+    "test:physics": "node tests/physics.mjs",
+    "test:analysis": "node tests/structural.mjs",
+    "build": "tsc --noEmit && vite build",
+    "start": "npm run build && electron .",
+    "test": "node --test tests/*.test.mjs",
+    "smoke": "node tests/desktop.mjs",
+    "package": "npm run build && node desktop/package.mjs",
+    "format": "prettier --write src desktop tests"
+  },
+  "devDependencies": {
+    "@electron/get": "5.1.1",
+    "@electron/packager": "20.3.1",
+    "@salusoft89/planegcs": "1.3.0",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@types/three": "0.188.0",
+    "electron": "45.8.3",
+    "lucide-react": "1.98.0",
+    "onnxruntime-web": "1.22.0",
+    "playwright-core": "1.66.1",
+    "prettier": "3.10.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "replicad": "1.2.2",
+    "replicad-opencascadejs": "1.2.1",
+    "three": "0.188.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.6"
+  },
+  "overrides": {
+    "glob": "15.0.14"
+  }
+}

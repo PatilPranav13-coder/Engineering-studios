@@ -1,0 +1,35 @@
+ENGINEERING STUDIO  /  LINEAR BUCKLING
+Kestrel · Arm simulations  /  Rear right arm  /  Arm compression · 100 N
+2027-01-01T06:39:10.269Z
+
+MODEL AND INPUTS
+One connected solid, part-local axes in mm. Aluminium
+E [MPa]    69000    Poisson ratio    0.33
+Fixed faces    F8
+Reference load [N]    -100, 0, 0 distributed over F9, F11, F13, F14
+Loaded area [mm²]    197.15
+Reaction [N]    100, 0, 0
+Static relative residual    5.3081e-12
+F8  Plane  centre [mm] 0, 0, 2.5  area [mm²] 25.2
+F9  Cylinder  centre [mm] 123.14, -8, 2.5  area [mm²] 50.265
+F11  Cylinder  centre [mm] 115.14, 0, 2.5  area [mm²] 50.265
+F13  Cylinder  centre [mm] 131.14, 0, 2.5  area [mm²] 50.265
+F14  Cylinder  centre [mm] 123.14, 8, 2.5  area [mm²] 50.265
+
+MESH AND SOLVER
+Gmsh 4.13.1 / scikit-fem 11.0.0 / SciPy 1.15.3 ARPACK symmetric eigensolver
+Order 2 tetrahedra, target 6 mm
+761 vertices, 2094 elements, 13062 degrees of freedom
+Volume [mm³]    CAD 10734    mesh 10715
+Minimum quality    0.19565
+CAD face signature    ea19066b1235c3063101f9fff991975acb99744c85ced29daafe6e09cb3a7780
+
+RESULTS
+Shapes are normalised by peak nodal magnitude. Locations are in part-local mm.
+Mode 1    15.1823 × reference load    1518.2 N    relative residual 1.9086e-8    peak at 138.14, 0, 5
+Mode 2    87.12538 × reference load    8712.5 N    relative residual 3.072e-9    peak at 138.14, 0, 5
+Mode 3    136.7358 × reference load    13674 N    relative residual 1.6841e-9    peak at 80.154, -7, 2.5
+
+REVIEW
+Linear bifurcation under proportional dead loading. Perfect geometry and elastic response. Imperfections, yield and post-buckling are excluded. Factors are not safety margins.
+Review material data, restraints and mesh convergence. Validate against measurements before using these predictions.

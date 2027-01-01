@@ -1,0 +1,54 @@
+ENGINEERING STUDIO  /  STEADY LAMINAR FLOW
+Kestrel · Controller cooling duct  /  Air passage  /  Pin channel · airflow
+2027-01-01T06:48:18.035Z
+
+MODEL AND INPUTS
+Steady incompressible laminar flow through one connected fluid volume. Stationary no-slip walls and two planar pressure ports. Constant fluid properties. Wall heat enters the fluid directly. No turbulence, rotating blades, radiation or wall conduction.
+Fluid    Air
+Density [kg/m³]    1.204
+Dynamic viscosity [Pa s]    0.0000181
+Inlet    F1    0.012 Pa gauge
+Outlet    F6    0 Pa gauge
+Pressure traction uses the velocity-gradient form. Residual port stresses can affect local static pressure.
+Inlet temperature [°C]    20
+Heat capacity [J/(kg K)]    1006
+Conductivity [W/(m K)]    0.0257
+Wall input [W]    0.002 on F5
+F1    Plane    centre [mm] -20, 1.332268e-16, 2.5    CAD area [mm²] 70
+F6    Plane    centre [mm] 20, 1.332268e-16, 2.5    CAD area [mm²] 70
+F5    Plane    centre [mm] -1.665335e-16, 2.922016e-16, 0    CAD area [mm²] 552.9314
+
+MESH AND SOLVER
+Gmsh / scikit-fem / SciPy sparse direct. Newton iteration, P2 velocity, P1 pressure.
+Target element size [mm]    2.5
+Tetrahedra    1714    vertices    560    free flow unknowns    5000
+Minimum mesh quality    0.2966996
+Volume [mm³]    CAD 2764.657    mesh 2765.533
+CAD face signature    b8814ee3fc6fbfb28d1bed1fad2a25e69c92d93663665c4bc442d012c8387fb4
+Iteration limit    14
+Relative residuals    0.05432793, 0.002589805, 0.000002817831, 4.575589e-12
+
+FLOW RESULTS
+Port areas [mm²]    70 in    70 out
+Inlet hydraulic diameter [mm]    7.368421
+Inlet Reynolds number    11.04034
+Flow [L/min]    0.09460396 in    0.09460396 out
+Mass flow [kg/s]    0.000001898386
+Flow imbalance fraction    2.686039e-16
+Reverse fraction    0
+Mean normal inlet speed [m/s]    0.02252475
+Peak nodal speed [m/s]    0.05996745    at [mm] 0.4782495, 4.033052, 2.372646
+Gauge pressure [Pa]    -0.00007389573 to 0.01205988
+
+HEAT TRANSPORT
+P1 conservative advection and conduction with streamline stabilisation.
+No additional edge diffusion.
+Heated area [mm²]    553.1663
+Bulk outlet [°C]    20.99258
+Fluid range [°C]    20 to 21.29077
+Hottest node [mm]    20, -7, 0
+Advected rise [W]    0.001895604
+Inlet heat loss [W]    0.0001043955
+Heat imbalance fraction    0
+
+Review mesh convergence, port placement, laminar assumptions and measured performance before design use.

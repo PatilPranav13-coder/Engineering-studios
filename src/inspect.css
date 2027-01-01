@@ -1,0 +1,137 @@
+.measure-panel {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.measure-tabs,
+.measure-ref,
+.measure-valid {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.measure-tabs {
+  border: 1px solid var(--line);
+  padding: 3px;
+  background: var(--field);
+  border-radius: 7px;
+  margin-bottom: 12px;
+  gap: 1px;
+}
+.measure-tabs button {
+  flex: 1;
+  padding: 5px 3px;
+  font-size: 12px;
+}
+.measure-panel > small,
+.measure-panel details small,
+.measure-panel .pick-detail small {
+  font-size: 11.5px;
+  display: block;
+  color: var(--muted);
+  line-height: 1.45;
+  margin-top: 8px;
+}
+.measure-panel b {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  text-align: right;
+  user-select: text;
+}
+.measure-panel .stat {
+  margin-top: 6px;
+}
+.measure-panel h4 {
+  margin: 13px 0 7px;
+}
+.measure-panel details {
+  padding: 7px 0 3px;
+}
+.measure-panel summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-size: 11.5px;
+}
+.measure-panel select {
+  display: block;
+  width: 100%;
+  height: 32px;
+  padding: 0 7px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--field);
+}
+.measure-panel input[type="range"] {
+  appearance: auto;
+  height: 20px;
+  accent-color: var(--accent);
+  margin: 6px 0;
+  cursor: ew-resize;
+}
+.measure-valid,
+.pair-state {
+  font-size: 12px;
+  font-weight: 600;
+  color: #62d6b0;
+  margin: 10px 0;
+}
+.light .measure-valid,
+.light .pair-state {
+  color: #087255;
+}
+.pair-state.Contact,
+.light .pair-state.Contact {
+  color: var(--accent);
+}
+.pair-state.Interference,
+.light .pair-state.Interference {
+  color: #eb7556;
+}
+.pair-state {
+  background: var(--field);
+  border-radius: 5px;
+  padding: 9px;
+}
+.measure-ref {
+  color: var(--accent);
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+.measure-ref button {
+  padding: 4px;
+  background: var(--hover);
+}
+.measure-panel .error {
+  margin-top: 9px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.pick-detail {
+  border: 1px solid var(--border);
+  padding: 9px;
+  border-radius: 6px;
+  margin-bottom: 9px;
+}
+.pick-detail h4 {
+  margin-top: 0;
+}
+.pick-detail button.action {
+  height: 29px;
+}
+.slice-view {
+  margin: 9px 0 3px;
+  width: 100%;
+  height: 114px;
+  color: #ffb347;
+  background: #141d2b;
+  border-radius: 6px;
+}
+.measure-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font: 600 11px system-ui;
+  color: #1a2033;
+  background: #ffbc60;
+  padding: 2px 5px;
+  border-radius: 4px;
+}

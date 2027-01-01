@@ -1,0 +1,39 @@
+ENGINEERING STUDIO  /  LINEAR STATIC STUDY
+Kestrel · X4  /  Rear right arm  /  Static 1
+2027-01-01T06:20:23.332Z
+
+MODEL AND INPUTS
+Local axes, mm, N, MPa. One connected solid. Small strain, homogeneous isotropic elasticity.
+Aluminium   E = 69000 MPa   Poisson ratio = 0.33
+Total distributed force [N]    0, 0, 12
+Fixed faces    F8
+Loaded faces    F9, F11, F13, F14
+Integrated load area [mm²]    198.89
+Uniform vector traction over all selected faces. All displacement components fixed on supports.
+F8  Plane   centroid [mm] 0, 0, 2.5   area [mm²] 25.2
+F9  Cylinder   centroid [mm] 123.14, -8, 2.5   area [mm²] 50.265
+F11  Cylinder   centroid [mm] 115.14, 0, 2.5   area [mm²] 50.265
+F13  Cylinder   centroid [mm] 131.14, 0, 2.5   area [mm²] 50.265
+F14  Cylinder   centroid [mm] 123.14, 8, 2.5   area [mm²] 50.265
+
+MESH AND SOLVER
+Gmsh 4.13.1 / scikit-fem 11.0.0 / SciPy 1.15.3 sparse direct
+Straight-sided tetrahedra, displacement order 2, target size 4 mm
+1154 vertices, 3341 elements, 20211 degrees of freedom
+Volume [mm³]    CAD 10734    mesh 10718
+Minimum signed inverse condition number    0.26569
+CAD face signature    ea19066b1235c3063101f9fff991975acb99744c85ced29daafe6e09cb3a7780
+
+RESULTS
+Peak displacement at interpolation nodes [mm]    0.97235   at 138.14, 0, 5
+Force-weighted mean displacement along load [mm]    0.82604
+Peak von Mises stress at element centres [MPa]    44.447   at 0.40793, 1.9692, 0.1896
+Peak absolute principal strain at element centres [µε]    729.2
+Reaction [N]    1.2903e-9, 3.6021e-9, -12
+Strain energy [N mm]    4.9562
+Relative free residual    2.226e-8
+
+REVIEW
+Check the assigned material, restraints, load areas and mesh convergence.
+Peak stresses can be singular near constraints or corners. No contacts, yielding, fatigue, gravity or dynamics.
+This analysis cannot certify structural safety or flight readiness.

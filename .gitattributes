@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.ico binary
+*.icns binary
+*.png binary
+*.pdf binary
+*.step -text
+*.dxf -text
+*.estudio -text
+*.ps1 text eol=crlf

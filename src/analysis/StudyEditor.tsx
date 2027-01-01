@@ -1,0 +1,1226 @@
+import { useState, useRef, useLayoutEffect } from "react";
+import * as I from "lucide-react";
+import { type Item, type Solid, type Project } from "../model.ts";
+import { stepFile } from "../service.ts";
+import { Campbell } from "./Campbell.tsx";
+import { FlowView, FlowStats } from "./FlowView.tsx";
+import { fluids } from "./flow.ts";
+import { Viewport } from "./Viewport.tsx";
+import {
+  type Study,
+  type Vector,
+  type Result,
+  type Field,
+  type Boundary,
+  presets,
+  fmt,
+  xyz,
+  initial,
+  faceList,
+  diagnostics,
+  recorded,
+  report,
+  verifyStudies,
+  studies,
+  materials,
+  settings,
+  assumptions,
+  lastLabel,
+  job,
+  readyForSolve,
+  type StudyType,
+} from "./study.ts";
+import "./study.css";
+type Props = {
+  project: Project;
+  items: Item[];
+  selected?: string;
+  close: () => void;
+  apply: (all: Study[]) => void;
+};
+function Num({
+  name,
+  value,
+  min,
+  max,
+  set,
+}: {
+  name: string;
+  value: number;
+  min: number;
+  max: number;
+  set: (n: number) => void;
+}) {
+  return (
+    <label>
+      {name}
+      <input
+        type="number"
+        aria-label={name}
+        step="any"
+        min={min}
+        max={max}
+        required
+        key={String(value)}
+        defaultValue={value}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+        }}
+        onBlur={(e) => {
+          const el = e.currentTarget;
+          if (!el.validity.valid) {
+            el.value = String(value);
+            return;
+          }
+          if (el.valueAsNumber !== value) set(el.valueAsNumber);
+        }}
+      />
+    </label>
+  );
+}
+const withoutFields = (r: Result) => ({
+  ...r,
+  thermal: undefined,
+  flow: undefined,
+  velocity: undefined,
+  pressure: undefined,
+  fluidTemp: undefined,
+  cells: undefined,
+  spectrum: undefined,
+  temperatures: undefined,
+  flux: undefined,
+  vectors: undefined,
+  preload: undefined,
+  summary: undefined,
+  offsets: undefined,
+  mises: undefined,
+  strain: undefined,
+});
+export function StudyEditor({ project, items, selected, close, apply }: Props) {
+  const parts = items.filter((q): q is Solid => q.type === "Body");
+  const first =
+    parts.find((q) => q.id === selected) ??
+    parts.find((q) => q.visible) ??
+    parts[0];
+  const [all, setAll] = useState<Study[]>(() =>
+    project.document.studies?.length
+      ? project.document.studies
+      : first
+        ? [initial(first.id)]
+        : [],
+  );
+  const [index, switchIndex] = useState(0),
+    s = all[index],
+    part = parts.find((q) => q.id === s?.part);
+  const [r, display] = useState<Result>(),
+    [busy, progress] = useState(""),
+    [message, say] = useState("");
+  const [view, setView] = useState<Field>("Displacement"),
+    [factor, scale] = useState(1),
+    [wire, edges] = useState(true),
+    [bc, show] = useState(true);
+  const [mode, tool] = useState<Boundary>("Fix"),
+    [highlight, light] = useState(-1);
+  const modal = useRef<HTMLDialogElement>(null),
+    stopping = useRef(false);
+  useLayoutEffect(() => {
+    const el = modal.current!;
+    el.showModal();
+    return () => el.close();
+  }, []);
+  const prop = items.find(
+    (it): it is Solid =>
+      it.type === "Body" && it.visible && it.kind === "Propeller",
+  );
+  const q = r?.summary;
+  const flow = s?.physics?.mode === "flow" ? s.physics : undefined;
+  const heat = s?.physics?.mode === "thermal" ? s.physics : undefined;
+  const modes =
+    s?.physics?.mode === "modal" || s?.physics?.mode === "buckling"
+      ? s.physics
+      : undefined;
+  const kind = s?.physics?.mode ?? "static";
+  const solved = !!(q || r?.flow || r?.thermal || r?.spectrum);
+  const [modeIndex, selectMode] = useState(0),
+    [animate, play] = useState(false);
+  const tools: Boundary[] =
+    flow || heat
+      ? ["Fix", "Load", "Convection", "Inspect"]
+      : kind === "modal"
+        ? ["Fix", "Inspect"]
+        : ["Fix", "Load", "Inspect"];
+  const labels = flow
+    ? {
+        Fix: "Inlet",
+        Load: "Outlet",
+        Convection: "Heat",
+        Inspect: r?.flow ? "Section" : "Inspect",
+      }
+    : heat
+      ? {
+          Fix: "Temperature",
+          Load: "Heat",
+          Convection: "Convection",
+          Inspect: "Inspect",
+        }
+      : {
+          Fix: "Fix",
+          Load: "Load",
+          Convection: "Convection",
+          Inspect: "Inspect",
+        };
+  const panel = useRef<HTMLFieldSetElement>(null);
+  const patch = (delta: Partial<Study>, keep = false) => {
+    setAll((prev) =>
+      prev.map((it, i) =>
+        i === index
+          ? { ...it, ...(!keep ? { last: undefined } : {}), ...delta }
+          : it,
+      ),
+    );
+    if (!keep) {
+      if (solved) display(withoutFields(r!));
+      play(false);
+      say("");
+      show(true);
+      edges(true);
+    }
+  };
+  const changed = (i: number) => {
+    play(false);
+    selectMode(0);
+    switchIndex(i);
+    display(undefined);
+    say("");
+    tool("Fix");
+    light(-1);
+    show(true);
+    edges(true);
+  };
+  const add = (copy = false) => {
+    if (!first) return;
+    const next = initial(first.id, all.length + 1);
+    setAll([
+      ...all,
+      copy ? { ...s, id: next.id, name: next.name, last: undefined } : next,
+    ]);
+    changed(all.length);
+  };
+  const stop = () => {
+    stopping.current = true;
+    progress("Cancelling…");
+    void window.desktop.cancelStudy();
+  };
+  const active = !!s && !!part;
+  const ready = active && readyForSolve(s);
+  const clearFaces = () => ({
+    fixed: [],
+    loaded: [],
+    ...(heat && { physics: { ...heat, cooled: [] } }),
+    ...(flow && { physics: { ...flow, heated: [] } }),
+  });
+  const changeType = (k: StudyType) => {
+    const keepSupports =
+      !flow && k !== "flow" && kind !== "thermal" && k !== "thermal";
+    patch({
+      rotor: undefined,
+      physics: settings(k, s.material),
+      ...(k === "flow" && { order: 2 as const }),
+      fixed: keepSupports ? s.fixed : [],
+      loaded: keepSupports && k !== "modal" ? s.loaded : [],
+      name: studies[k] + " " + (index + 1),
+    });
+    tool("Fix");
+    light(-1);
+    selectMode(0);
+    scale(1);
+  };
+  async function run(solve: boolean) {
+    if (!active || busy) return;
+    stopping.current = false;
+    play(false);
+    progress("Preparing local solid");
+    say("");
+    light(-1);
+    try {
+      verifyStudies([s]);
+      const step = await stepFile(
+        [{ ...part, position: [0, 0, 0], rotation: [0, 0, 0] }],
+        items,
+      );
+      if (stopping.current) return;
+      const result = await window.desktop.study(step, job(s, solve), (p) => {
+        if (!stopping.current) progress(p);
+      });
+      if (stopping.current) return;
+      const stale = s.key && result.key !== s.key;
+      patch(
+        {
+          key: result.key,
+          ...(stale ? { ...clearFaces(), last: undefined } : {}),
+          ...(solve ? { last: recorded(result) } : {}),
+        },
+        true,
+      );
+      display(result);
+      scale(
+        result.spectrum ? Math.max(0.01, Math.cbrt(result.volume) * 0.15) : 1,
+      );
+      selectMode(0);
+      setView(heat ? "Temperature" : modes ? "Mode" : "Displacement");
+      if (panel.current) panel.current.scrollTop = 0;
+      show(!solve);
+      edges(!solve);
+      tool(solve ? "Inspect" : "Fix");
+      if (stale)
+        say("Part geometry changed. Assign boundary conditions again.");
+    } catch (e) {
+      say(
+        stopping.current
+          ? "Analysis cancelled."
+          : String(e).replace(/^.*?Error: /, ""),
+      );
+    } finally {
+      progress("");
+      if (stopping.current) say("Analysis cancelled.");
+    }
+  }
+  function pick(i: number) {
+    if (busy || !r) return;
+    if (mode === "Inspect") {
+      light(i === highlight ? -1 : i);
+      return;
+    }
+    const toggle = (a: number[], on: boolean) =>
+      !on || a.includes(i) ? a.filter((v) => v !== i) : [...a, i];
+    patch({
+      fixed:
+        flow && mode === "Fix"
+          ? s.fixed.includes(i)
+            ? []
+            : [i]
+          : toggle(s.fixed, mode === "Fix"),
+      loaded:
+        flow && mode === "Load"
+          ? s.loaded.includes(i)
+            ? []
+            : [i]
+          : toggle(s.loaded, mode === "Load"),
+      ...(flow && {
+        physics: {
+          ...flow,
+          heated: toggle(flow.heated, mode === "Convection"),
+        },
+      }),
+      ...(heat && {
+        physics: {
+          ...heat,
+          cooled: toggle(heat.cooled, mode === "Convection"),
+        },
+      }),
+    });
+  }
+  async function exportReport() {
+    if (!r || !part) return;
+    try {
+      const file = await window.desktop.save(
+        report(project.name, part.name, s, r),
+        undefined,
+        part.name + " " + s.name,
+        "txt",
+      );
+      if (file) say("Saved " + file.name);
+    } catch (e) {
+      say(String(e));
+    }
+  }
+  const h = r?.thermal,
+    spectrum = r?.spectrum;
+  const results = r?.flow ? (
+    <FlowStats q={r.flow} />
+  ) : h ? (
+    <>
+      <h3>Thermal results</h3>
+      {(["Temperature", "Flux"] as const).map((f) => (
+        <button
+          key={f}
+          aria-label={f === "Flux" ? "Heat flux" : "Temperature map"}
+          className={"fea-stat" + (view === f ? " on" : "")}
+          onClick={() => {
+            setView(f);
+            show(false);
+            light(-1);
+          }}
+        >
+          <span>{f === "Flux" ? "Heat flux" : "Peak temp."}</span>
+          <b>{f === "Flux" ? fmt(h.peak) + " W/m²" : fmt(h.maximum) + " °C"}</b>
+        </button>
+      ))}
+      <p>
+        {view === "Flux"
+          ? "Peak near " + xyz(h.atFlux) + " mm"
+          : "Hot spot at " + xyz(h.hot) + " mm"}
+      </p>
+      <div className="fea-data">
+        <span>Minimum</span>
+        <b>{fmt(h.minimum)} °C</b>
+        <span>Unknowns</span>
+        <b>{h.dofs.toLocaleString()}</b>
+      </div>
+      <h3>Heat balance · W</h3>
+      <div className="fea-data">
+        <span>Total input</span>
+        <b>{fmt(heat!.power + heat!.internal)}</b>
+        <span>At fixed faces</span>
+        <b>{fmt(h.removed)}</b>
+        <span>To ambient</span>
+        <b>{fmt(h.convected)}</b>
+        <span>Imbalance</span>
+        <b>{h.imbalance.toExponential(2)}</b>
+      </div>
+    </>
+  ) : spectrum ? (
+    <>
+      <h3>{kind === "modal" ? "Natural frequencies" : "Buckling factors"}</h3>
+      {spectrum.values.map((v, i) => (
+        <button
+          aria-label={"Mode " + (i + 1)}
+          key={i}
+          className={"fea-stat" + (modeIndex === i ? " on" : "")}
+          onClick={() => {
+            selectMode(i);
+            show(false);
+            light(-1);
+          }}
+        >
+          <span>Mode {i + 1}</span>
+          <b>
+            {fmt(v)} {kind === "modal" ? "Hz" : "×"}
+          </b>
+        </button>
+      ))}
+      {kind === "buckling" && (
+        <p>
+          Ideal critical load ·{" "}
+          {fmt(spectrum.values[modeIndex] * Math.hypot(...s.force))} N
+        </p>
+      )}
+      <p>Largest relative motion at {xyz(spectrum.locations[modeIndex])} mm</p>
+      <div className="fea-data">
+        <span>Relative residual</span>
+        <b>{spectrum.residuals[modeIndex].toExponential(2)}</b>
+        <span>Unknowns</span>
+        <b>{spectrum.dofs.toLocaleString()}</b>
+      </div>
+      <label>
+        Shape scale
+        <input
+          aria-label="Shape scale"
+          type="range"
+          min="0"
+          max={Math.cbrt(r!.volume) * 0.6}
+          step="any"
+          value={factor}
+          onChange={(e) => scale(e.target.valueAsNumber)}
+        />
+      </label>
+      <button className="fea-wide" onClick={() => play(!animate)}>
+        {animate ? <I.Pause /> : <I.Play />}
+        {animate ? "Pause shape" : "Animate shape"}
+      </button>
+      <p>Normalised shape at slow display speed. Amplitude is illustrative.</p>
+      {kind === "modal" && (
+        <>
+          <button
+            className="fea-wide"
+            onClick={() =>
+              patch(
+                {
+                  rotor: s.rotor
+                    ? undefined
+                    : { blades: prop?.dims.Blades ?? 2, low: 0, high: 12000 },
+                },
+                true,
+              )
+            }
+          >
+            {s.rotor ? "Remove speed sweep" : "Add speed sweep"}
+          </button>
+          {s.rotor && (
+            <Campbell
+              values={spectrum.values}
+              index={modeIndex}
+              band={s.rotor}
+              set={(rotor) => patch({ rotor }, true)}
+              select={selectMode}
+            />
+          )}
+        </>
+      )}
+    </>
+  ) : (
+    q &&
+    r && (
+      <>
+        <h3>Results</h3>
+        {(
+          [
+            ["Displacement", fmt(q.displacement) + " mm"],
+            ["Stress", fmt(q.stress) + " MPa"],
+            ["Strain", fmt(q.strain * 1e6) + " µε"],
+          ] as [Field, string][]
+        ).map(([k, v]) => (
+          <button
+            key={k}
+            aria-label={k}
+            className={"fea-stat" + (view === k ? " on" : "")}
+            onClick={() => {
+              setView(k);
+              show(false);
+              light(-1);
+            }}
+          >
+            <span>
+              {k === "Stress"
+                ? "von Mises"
+                : k === "Strain"
+                  ? "Principal |ε|"
+                  : k}
+            </span>
+            <b>{v}</b>
+          </button>
+        ))}
+        <p>
+          {view === "Displacement"
+            ? "Peak at " + xyz(q.atDeflection) + " mm"
+            : view === "Stress"
+              ? "Peak at " + xyz(q.atStress) + " mm"
+              : "Maximum absolute principal strain at element centres"}
+        </p>
+        <label>
+          Deformation
+          <select
+            aria-label="Deformation"
+            value={factor}
+            onChange={(e) => scale(Number(e.target.value))}
+          >
+            {[0, 1, 5, 10, 25, 50, 100, 500, 1000].map((k) => (
+              <option key={k} value={k}>
+                {k ? k + "×" : "Original"}
+              </option>
+            ))}
+          </select>
+        </label>
+        <h3>Equilibrium</h3>
+        <div className="fea-data">
+          <span>Reaction [N]</span>
+          <b>{xyz(q.reaction.map((n) => (Math.abs(n) < 1e-8 ? 0 : n)))}</b>
+          <span>Residual</span>
+          <b>{q.residual.toExponential(2)}</b>
+          <span>Strain energy</span>
+          <b>{fmt(q.energy)} N mm</b>
+          <span>Degrees of freedom</span>
+          <b>{q.dofs.toLocaleString()}</b>
+        </div>
+      </>
+    )
+  );
+  return (
+    <dialog
+      ref={modal}
+      className="fea"
+      aria-label="Engineering analysis"
+      onCancel={(e) => e.preventDefault()}
+    >
+      <div className="fea-header">
+        <I.Activity />
+        <strong>{studies[kind]}</strong>
+        <span>{project.name}</span>
+        <button onClick={exportReport} disabled={!solved || !!busy}>
+          <I.Download />
+          Report
+        </button>
+        <button disabled={!!busy} onClick={close}>
+          Discard
+        </button>
+        <button
+          disabled={!!busy}
+          className="fea-primary"
+          onClick={() => {
+            try {
+              verifyStudies(all);
+              apply(all);
+            } catch (e) {
+              say(String(e));
+            }
+          }}
+        >
+          <I.Check />
+          Apply studies
+        </button>
+      </div>
+      <div className="fea-body">
+        <fieldset disabled={!!busy} className="fea-panel">
+          <div className="fea-row">
+            <h3>Studies · {all.length}</h3>
+            <button
+              aria-label="Add study"
+              disabled={!first || all.length >= 24}
+              onClick={() => add()}
+              title="New study"
+            >
+              <I.Plus />
+            </button>
+            <button
+              aria-label="Duplicate study"
+              disabled={!s || all.length >= 24}
+              onClick={() => add(true)}
+              title="Duplicate study"
+            >
+              <I.Copy />
+            </button>
+            <button
+              aria-label="Delete study"
+              disabled={!s}
+              onClick={() => {
+                setAll(all.filter((a) => a !== s));
+                changed(Math.max(0, index - 1));
+              }}
+            >
+              <I.Trash2 />
+            </button>
+          </div>
+          {s && (
+            <>
+              <select
+                aria-label="Study"
+                value={index}
+                onChange={(e) => changed(Number(e.target.value))}
+              >
+                {all.map((s, i) => (
+                  <option key={s.id} value={i}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+              <label>
+                Analysis
+                <select
+                  aria-label="Analysis type"
+                  value={kind}
+                  onChange={(e) => changeType(e.target.value as StudyType)}
+                >
+                  {Object.entries(studies).map(([id, label]) => (
+                    <option key={id} value={id}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Name
+                <input
+                  value={s.name}
+                  maxLength={60}
+                  aria-label="Study name"
+                  onChange={(e) => patch({ name: e.target.value }, true)}
+                />
+              </label>
+              <label>
+                Part
+                <select
+                  value={s.part}
+                  aria-label="Study part"
+                  onChange={(e) => {
+                    patch({
+                      part: e.target.value,
+                      key: "",
+                      ...clearFaces(),
+                      last: undefined,
+                    });
+                    changed(index);
+                  }}
+                >
+                  {!part && <option value={s.part}>Missing part</option>}
+                  {parts.map((p) => (
+                    <option value={p.id} key={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {flow ? (
+                <>
+                  <h3>Fluid properties</h3>
+                  <label>
+                    Preset
+                    <select
+                      aria-label="Fluid preset"
+                      value={flow.fluid}
+                      onChange={(e) => {
+                        const fluid = e.target.value as keyof typeof fluids;
+                        patch({
+                          physics: { ...flow, fluid, ...fluids[fluid] },
+                        });
+                      }}
+                    >
+                      <option>Air</option>
+                      <option>Water</option>
+                      <option disabled>Custom</option>
+                    </select>
+                  </label>
+                  {(
+                    [
+                      ["rho", "Density (kg/m³)", 0.001, 1e5],
+                      ["viscosity", "Viscosity (Pa s)", 1e-8, 1e3],
+                      ["capacity", "Cp (J/kg K)", 1, 1e7],
+                      ["conductivity", "k (W/m K)", 1e-5, 1e5],
+                    ] as const
+                  ).map(([k, name, min, max]) => (
+                    <Num
+                      key={k}
+                      name={name}
+                      value={flow[k]}
+                      min={min}
+                      max={max}
+                      set={(n) =>
+                        patch({ physics: { ...flow, fluid: "Custom", [k]: n } })
+                      }
+                    />
+                  ))}
+                  <p>
+                    Choose the fluid volume as the solid. Air and water presets
+                    approximate room temperature.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <h3>Material · isotropic</h3>
+                  <label>
+                    Preset
+                    <select
+                      aria-label="Material preset"
+                      value={s.material}
+                      onChange={(e) => {
+                        const material = e.target.value,
+                          p = presets[material];
+                        patch({
+                          material,
+                          ...(p ? { young: p[0], poisson: p[1] } : {}),
+                          ...(p &&
+                            heat && {
+                              physics: {
+                                ...heat,
+                                conductivity: materials[material][0],
+                              },
+                            }),
+                          ...(p &&
+                            modes && {
+                              physics: {
+                                ...modes,
+                                density: materials[material][1],
+                              },
+                            }),
+                        });
+                      }}
+                    >
+                      {[...Object.keys(presets), "Custom"].map((v) => (
+                        <option key={v}>{v}</option>
+                      ))}
+                    </select>
+                  </label>
+                  {heat ? (
+                    <Num
+                      name="k (W/m·K)"
+                      value={heat.conductivity}
+                      min={0.00001}
+                      max={1e6}
+                      set={(conductivity) =>
+                        patch({
+                          material: "Custom",
+                          physics: { ...heat, conductivity },
+                        })
+                      }
+                    />
+                  ) : (
+                    <>
+                      <Num
+                        name="E (MPa)"
+                        value={s.young}
+                        min={0.001}
+                        max={1e9}
+                        set={(young) => patch({ material: "Custom", young })}
+                      />
+                      <Num
+                        name="Poisson ratio"
+                        value={s.poisson}
+                        min={-0.95}
+                        max={0.49}
+                        set={(poisson) =>
+                          patch({ material: "Custom", poisson })
+                        }
+                      />
+                      {modes?.mode === "modal" && (
+                        <Num
+                          name="ρ (kg/m³)"
+                          value={modes.density}
+                          min={0.01}
+                          max={1e6}
+                          set={(density) =>
+                            patch({
+                              material: "Custom",
+                              physics: { ...modes, density },
+                            })
+                          }
+                        />
+                      )}
+                    </>
+                  )}
+                  <p>
+                    Presets are illustrative. Check the properties of your
+                    material.
+                  </p>
+                </>
+              )}
+              <h3>Tetrahedral mesh</h3>
+              <Num
+                name="Size (mm)"
+                value={s.size}
+                min={0.0001}
+                max={1e6}
+                set={(size) => {
+                  patch({ size });
+                  display(undefined);
+                  light(-1);
+                }}
+              />
+              <label>
+                Elements
+                <select
+                  aria-label="Elements"
+                  disabled={!!flow}
+                  value={s.order}
+                  onChange={(e) =>
+                    patch({ order: Number(e.target.value) as 1 | 2 })
+                  }
+                >
+                  <option value={2}>Quadratic</option>
+                  <option value={1}>Linear</option>
+                </select>
+              </label>
+              <button
+                className="fea-wide"
+                disabled={!active}
+                onClick={() => run(false)}
+              >
+                <I.Boxes />
+                Generate mesh
+              </button>
+              {modes && (
+                <label>
+                  Modes
+                  <select
+                    aria-label="Mode count"
+                    value={modes.count}
+                    onChange={(e) =>
+                      patch({
+                        physics: { ...modes, count: Number(e.target.value) },
+                      })
+                    }
+                  >
+                    {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+                      <option key={n}>{n}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {flow ? (
+                <>
+                  <h3>Pressure ports & wall heat</h3>
+                  <Num
+                    name="Drop (Pa)"
+                    value={flow.drop}
+                    min={1e-8}
+                    max={1e7}
+                    set={(drop) => patch({ physics: { ...flow, drop } })}
+                  />
+                  <Num
+                    name="Inlet (°C)"
+                    value={flow.inletTemp}
+                    min={-273.14}
+                    max={1e4}
+                    set={(inletTemp) =>
+                      patch({ physics: { ...flow, inletTemp } })
+                    }
+                  />
+                  <Num
+                    name="Wall input (W)"
+                    value={flow.watts}
+                    min={0}
+                    max={1e7}
+                    set={(watts) => patch({ physics: { ...flow, watts } })}
+                  />
+                  <label>
+                    Iterations
+                    <select
+                      aria-label="Iterations"
+                      value={flow.iterations}
+                      onChange={(e) =>
+                        patch({
+                          physics: {
+                            ...flow,
+                            iterations: Number(e.target.value),
+                          },
+                        })
+                      }
+                    >
+                      {Array.from({ length: 29 }, (_, i) => (
+                        <option key={i}>{i + 2}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <p>
+                    Outlet gauge pressure is zero. Wall power is distributed
+                    over the selected heat faces. Limit the mesh to 3,500
+                    tetrahedra.
+                  </p>
+                </>
+              ) : heat ? (
+                <>
+                  <h3>Heat sources & sinks</h3>
+                  <Num
+                    name="Fixed (°C)"
+                    value={heat.temperature}
+                    min={-273.15}
+                    max={1e5}
+                    set={(temperature) =>
+                      patch({ physics: { ...heat, temperature } })
+                    }
+                  />
+                  <Num
+                    name="Surface (W)"
+                    value={heat.power}
+                    min={-1e9}
+                    max={1e9}
+                    set={(power) => patch({ physics: { ...heat, power } })}
+                  />
+                  <Num
+                    name="Internal (W)"
+                    value={heat.internal}
+                    min={-1e9}
+                    max={1e9}
+                    set={(internal) =>
+                      patch({ physics: { ...heat, internal } })
+                    }
+                  />
+                  <Num
+                    name="h (W/m²·K)"
+                    value={heat.film}
+                    min={0}
+                    max={1e7}
+                    set={(film) => patch({ physics: { ...heat, film } })}
+                  />
+                  <Num
+                    name="Ambient (°C)"
+                    value={heat.ambient}
+                    min={-273.15}
+                    max={1e5}
+                    set={(ambient) => patch({ physics: { ...heat, ambient } })}
+                  />
+                  <p>
+                    Surface watts are shared across Heat faces. Internal watts
+                    are distributed over the whole volume. Select Convection
+                    faces for air cooling.
+                  </p>
+                </>
+              ) : (
+                kind !== "modal" && (
+                  <>
+                    <h3>
+                      {kind === "buckling"
+                        ? "Reference force · N"
+                        : "Total force · N"}
+                    </h3>
+                    <div className="fea-vector">
+                      {s.force.map((v, i) => (
+                        <Num
+                          key={i}
+                          name={"XYZ"[i]}
+                          value={v}
+                          min={-1e9}
+                          max={1e9}
+                          set={(n) => {
+                            const force = [...s.force] as Vector;
+                            force[i] = n;
+                            patch({ force });
+                          }}
+                        />
+                      ))}
+                    </div>
+                    <p>
+                      Part-local axes. Force is distributed uniformly over the
+                      selected load area.
+                    </p>
+                  </>
+                )
+              )}
+              {s.last && !solved && (
+                <div className="fea-record">
+                  Saved run · {new Date(s.last.date).toLocaleDateString()}
+                  <br />
+                  {lastLabel(s.last)}
+                  <p>
+                    Historical values. Solve to check this model and settings.
+                  </p>
+                </div>
+              )}
+            </>
+          )}
+        </fieldset>
+        <div className="fea-center">
+          <div className="fea-strip">
+            {tools.map((k) => (
+              <button
+                className={mode === k ? "on" : ""}
+                key={k}
+                disabled={!r || !!busy}
+                onClick={() => {
+                  tool(k);
+                  light(-1);
+                  show(k !== "Inspect");
+                }}
+              >
+                {k === "Inspect" ? (
+                  <I.Scan />
+                ) : k === "Convection" ? (
+                  <I.Wind />
+                ) : k === "Fix" ? (
+                  <I.Lock />
+                ) : heat ? (
+                  <I.Flame />
+                ) : (
+                  <I.ArrowDown />
+                )}
+                {labels[k]}
+              </button>
+            ))}
+            <span />
+            {!(r?.flow && mode === "Inspect") && (
+              <>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={wire}
+                    onChange={() => edges(!wire)}
+                  />
+                  Mesh
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={bc}
+                    onChange={() => show(!bc)}
+                  />
+                  Faces
+                </label>
+              </>
+            )}
+          </div>
+          {r?.flow && mode === "Inspect" ? (
+            <FlowView r={r} say={say} />
+          ) : r ? (
+            <Viewport
+              r={r}
+              study={s}
+              field={view}
+              factor={factor}
+              index={modeIndex}
+              animate={animate && !!spectrum}
+              wire={wire}
+              boundary={mode}
+              pick={pick}
+              highlight={highlight}
+              showBC={bc}
+            />
+          ) : (
+            <div className="fea-start">
+              <I.Box />
+              <strong>
+                {!first
+                  ? "Create or open a solid first"
+                  : !s
+                    ? "Add a study"
+                    : !part
+                      ? "Select an active solid"
+                      : part.name}
+              </strong>
+              {active && (
+                <>
+                  <p>
+                    {ready
+                      ? "Solve with the saved face selections or regenerate the mesh to review them."
+                      : flow
+                        ? "Mesh the fluid volume. Select a planar inlet and outlet, then assign heated walls if needed."
+                        : heat
+                          ? "Generate a mesh and assign temperature or convection faces. Add heat using surface or internal power."
+                          : kind === "modal"
+                            ? "Generate a mesh and select the fixed support faces."
+                            : "Generate a mesh, fix one or more faces, then select the faces carrying the force."}
+                  </p>
+                  <button disabled={!!busy} onClick={() => run(false)}>
+                    <I.Boxes />
+                    Preview mesh
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+          {busy && (
+            <div className="fea-progress">
+              <I.LoaderCircle />
+              <span>{busy}</span>
+              <button onClick={stop}>Cancel job</button>
+            </div>
+          )}
+          {message && (
+            <div role="status" className="fea-msg">
+              {message}
+            </div>
+          )}
+          <div className="fea-bottom">
+            {r ? (
+              <span>
+                {r.nodes.toLocaleString()} vertices ·{" "}
+                {r.elements.toLocaleString()} tetrahedra
+              </span>
+            ) : (
+              <span>
+                Local solver ·{" "}
+                {flow ? "Pa, mm, °C" : heat ? "W, mm, °C" : "N, mm, MPa"}
+              </span>
+            )}
+            <button
+              disabled={!ready || !!busy}
+              className="fea-primary"
+              onClick={() => run(true)}
+            >
+              <I.Play />
+              {"Solve " + kind}
+            </button>
+          </div>
+        </div>
+        <fieldset className="fea-panel" ref={panel} disabled={!!busy}>
+          {s && (
+            <>
+              {results}
+              <h3>Boundary conditions</h3>
+              <div className="fea-tags">
+                <span>{flow ? "Inlet" : heat ? "Temperature" : "Fixed"}</span>
+                <b>{faceList(s.fixed)}</b>
+                {kind !== "modal" && (
+                  <>
+                    <span>{flow ? "Outlet" : heat ? "Heat" : "Loaded"}</span>
+                    <b>{faceList(s.loaded)}</b>
+                  </>
+                )}
+                {flow && (
+                  <>
+                    <span>Heated</span>
+                    <b>{faceList(flow.heated)}</b>
+                  </>
+                )}
+                {heat && (
+                  <>
+                    <span>Convection</span>
+                    <b>{faceList(heat.cooled)}</b>
+                  </>
+                )}
+              </div>
+              {r && (
+                <>
+                  <div className="fea-row">
+                    <h3>Faces · {r.faces.length}</h3>
+                    <button
+                      disabled={
+                        !s.loaded.length &&
+                        !s.fixed.length &&
+                        !heat?.cooled.length &&
+                        !flow?.heated.length
+                      }
+                      onClick={() => patch(clearFaces())}
+                    >
+                      Clear
+                    </button>
+                  </div>
+                  {heat && (
+                    <button
+                      className="fea-wide"
+                      onClick={() =>
+                        patch({
+                          physics: {
+                            ...heat,
+                            cooled: r.faces.flatMap((_, i) =>
+                              s.fixed.includes(i) || s.loaded.includes(i)
+                                ? []
+                                : [i],
+                            ),
+                          },
+                        })
+                      }
+                    >
+                      Cool remaining faces
+                    </button>
+                  )}
+                  <div className="fea-faces">
+                    {r.faces.map((f, i) => (
+                      <button
+                        key={i}
+                        aria-label={"Face " + (i + 1)}
+                        title={"Centre [mm] " + xyz(f.center)}
+                        onMouseEnter={() => light(i)}
+                        onMouseLeave={() => light(-1)}
+                        onClick={() => pick(i)}
+                        className={
+                          s.fixed.includes(i)
+                            ? "fixed"
+                            : s.loaded.includes(i)
+                              ? "loaded"
+                              : heat?.cooled.includes(i) ||
+                                  flow?.heated.includes(i)
+                                ? "cooled"
+                                : ""
+                        }
+                      >
+                        <b>F{i + 1}</b>
+                        <span>{f.kind}</span>
+                        {fmt(f.area, 4)} mm²
+                      </button>
+                    ))}
+                  </div>
+                  <h3>Mesh check</h3>
+                  <div className="fea-data">
+                    <span>Volume difference</span>
+                    <b>{fmt((r.meshVolume / r.volume - 1) * 100, 3)}%</b>
+                    <span>Min. quality</span>
+                    <b>{fmt(r.quality, 3)}</b>
+                  </div>
+                  {diagnostics(r).map((m) => (
+                    <p className="fea-warn" key={m}>
+                      {m}
+                    </p>
+                  ))}
+                </>
+              )}
+              <h3>Assumptions</h3>
+              <p>{assumptions(kind)}</p>
+              <p>
+                Apply studies, then save the project. Recompute to regenerate
+                result fields.
+              </p>
+            </>
+          )}
+        </fieldset>
+      </div>
+    </dialog>
+  );
+}

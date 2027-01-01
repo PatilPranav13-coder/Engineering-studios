@@ -1,0 +1,47 @@
+ENGINEERING STUDIO  /  STEADY THERMAL
+Kestrel · Arm simulations  /  Rear right arm  /  Arm cooling · 1.5 W
+2027-01-01T06:27:17.869Z
+
+MODEL AND INPUTS
+One connected solid, part-local axes in mm. Aluminium
+Conductivity [W/(m K)]    205
+Prescribed temperature [°C]    25 on F8
+Total surface input [W]    1.5 on F9, F11, F13, F14 over 198.89 mm²
+Total internal heat [W]    0
+Convection [W/(m² K)]    15 to 20 °C on F1, F2, F3, F4, F5, F6, F7, F10, F12 over 5957.3 mm²
+F8  Plane  centre [mm] 0, 0, 2.5  area [mm²] 25.2
+F9  Cylinder  centre [mm] 123.14, -8, 2.5  area [mm²] 50.265
+F11  Cylinder  centre [mm] 115.14, 0, 2.5  area [mm²] 50.265
+F13  Cylinder  centre [mm] 131.14, 0, 2.5  area [mm²] 50.265
+F14  Cylinder  centre [mm] 123.14, 8, 2.5  area [mm²] 50.265
+F1  Cylinder  centre [mm] 125.78, 0, 2.5  area [mm²] 398.41
+F2  Plane  centre [mm] 75.29, 0, 0  area [mm²] 2146.7
+F3  Plane  centre [mm] 57.177, 7, 2.5  area [mm²] 526.97
+F4  Plane  centre [mm] 75.29, 0, 5  area [mm²] 2146.7
+F5  Plane  centre [mm] 57.177, -7, 2.5  area [mm²] 526.97
+F6  Cylinder  centre [mm] 1.6279, -5.3721, 2.5  area [mm²] 35.186
+F7  Cylinder  centre [mm] 1.6279, 5.3721, 2.5  area [mm²] 35.186
+F10  Cylinder  centre [mm] 10, 0, 2.5  area [mm²] 50.265
+F12  Cylinder  centre [mm] 123.14, 0, 2.5  area [mm²] 102.1
+
+MESH AND SOLVER
+Gmsh 4.13.1 / scikit-fem 11.0.0 / SciPy 1.15.3 sparse direct
+Order 2 tetrahedra, target 4 mm
+1154 vertices, 3341 elements, 6737 degrees of freedom
+Volume [mm³]    CAD 10734    mesh 10718
+Minimum quality    0.26569
+CAD face signature    ea19066b1235c3063101f9fff991975acb99744c85ced29daafe6e09cb3a7780
+
+RESULTS
+Temperature range at interpolation nodes [°C]    25 to 32.818
+Cold point [mm]    0, 2.52, 0
+Hot point [mm]    132.62, 0.41486, 2.2461
+Peak heat flux magnitude at element centres [W/m²]    28635 at 0.42945, 2.8385, 4.375 mm
+Heat removed at prescribed temperature [W]    0.65428
+Heat removed by convection [W]    0.84572
+Net heat imbalance [W]    4.3809e-13
+Scaled free residual    2.7654e-13
+
+REVIEW
+Steady conduction in a homogeneous solid. Unassigned faces are insulated. Constant properties, uniform surface power, internal heat and convection. No radiation or transient effects.
+Review material data, restraints and mesh convergence. Validate against measurements before using these predictions.

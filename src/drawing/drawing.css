@@ -1,0 +1,325 @@
+.drawing {
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  max-height: none;
+  max-width: none;
+  padding: 0;
+  margin: 0;
+  background: var(--base);
+  color: var(--text);
+  border: none;
+  font-size: 13px;
+  overflow: hidden;
+}
+.drawing[open] {
+  display: flex;
+  flex-direction: column;
+}
+.draw-header,
+.draw-tools,
+.draw-actions,
+.draw-group,
+.draw-status,
+.draw-zoom,
+.draw-pair {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.draw-header,
+.draw-tools {
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bar);
+}
+.draw-header > svg.lucide {
+  color: var(--accent);
+  width: 22px;
+  height: 22px;
+}
+.draw-header strong {
+  font-size: 16px;
+}
+.draw-header > span {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  margin-left: 9px;
+  color: var(--muted);
+}
+.draw-header button {
+  padding: 8px 11px;
+}
+.draw-header .draw-apply {
+  background: #2268cc;
+  color: #fff;
+}
+.draw-header .draw-apply:hover:not(:disabled) {
+  background: #3176dd;
+}
+.draw-tools {
+  gap: 3px;
+  padding-block: 6px;
+  justify-content: center;
+}
+.draw-tools button {
+  font-size: 12px;
+}
+.draw-tools button.on {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.draw-content {
+  display: grid;
+  grid-template-columns: 202px minmax(0, 1fr) 240px;
+  min-height: 0;
+  flex: 1;
+}
+.draw-panel {
+  background: var(--bar);
+  padding: 0 13px 20px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.draw-panel:first-child {
+  border-right: 1px solid var(--line);
+}
+.draw-panel:last-child {
+  border-left: 1px solid var(--line);
+}
+.draw-group {
+  justify-content: space-between;
+  font-size: 11px;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  font-weight: 600;
+  margin: 18px 0 10px;
+}
+.draw-group span,
+.draw-panel p,
+.draw-panel small,
+.draw-panel label {
+  color: var(--muted);
+}
+.draw-panel p {
+  font-size: 12px;
+  line-height: 1.5;
+}
+.draw-panel small {
+  display: block;
+  margin-top: 2px;
+}
+.draw-pages {
+  max-height: 32vh;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.draw-pages button,
+.draw-mark {
+  width: 100%;
+  text-align: left;
+  justify-content: start;
+  margin-top: 4px;
+  gap: 10px;
+}
+.draw-pages span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.draw-actions {
+  justify-content: space-between;
+}
+.draw-actions button,
+.draw-pair button {
+  border: 1px solid var(--border);
+}
+.draw-panel label {
+  display: block;
+  font-size: 12px;
+  margin: 9px 0;
+}
+.draw-panel:last-child label,
+.draw-panel .draw-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: space-between;
+}
+.draw-panel input:not([type="checkbox"]),
+.draw-panel select {
+  background: var(--field);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 5px 6px;
+  width: 100%;
+  color: var(--text);
+  height: 30px;
+  margin-top: 4px;
+  min-width: 0;
+}
+.draw-panel:last-child input:not([type="checkbox"]),
+.draw-panel select {
+  width: 61%;
+  margin: 0;
+}
+.draw-panel input:focus {
+  border-color: var(--accent);
+}
+.draw-panel input:invalid {
+  border-color: #d5702e;
+}
+.draw-panel:last-child .draw-check {
+  justify-content: start;
+  color: var(--text);
+}
+.draw-panel .draw-check input {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  accent-color: #297be5;
+  margin: 0 3px 0 0;
+}
+.draw-pair label {
+  flex: 1;
+  margin: 0;
+  white-space: nowrap;
+}
+.draw-selected {
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 9px;
+  background: var(--base);
+}
+.draw-center,
+.draw-work {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  background: var(--bg);
+}
+.draw-zoom,
+.draw-status {
+  padding: 4px 12px;
+  background: var(--base);
+  color: var(--muted);
+  font-size: 12px;
+  min-height: 32px;
+  font-variant-numeric: tabular-nums;
+}
+.draw-zoom span {
+  margin-right: auto;
+}
+.draw-status {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.draw-scroll {
+  overflow: auto;
+  display: flex;
+  flex: 1;
+  padding: 16px;
+  background:
+    radial-gradient(ellipse at center, #7c92ad52, transparent), var(--bg);
+}
+.draw-sheet {
+  position: relative;
+  flex: none;
+  margin: auto;
+  box-shadow: 0 4px 14px #0004;
+  height: max-content;
+}
+.draw-vector svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.draw-vector [data-mark] {
+  cursor: pointer;
+}
+.draw-guide {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.draw-loading {
+  margin: auto;
+  color: var(--muted);
+  text-align: center;
+  padding: 24px;
+}
+.draw-loading svg.lucide {
+  display: block;
+  width: 28px;
+  height: 28px;
+  margin: 0 auto 18px;
+  color: var(--accent);
+  animation: draw-spin 1.4s linear infinite;
+}
+@keyframes draw-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.draw-message {
+  padding: 8px 12px;
+  background: var(--active);
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+.draw-message.warn {
+  background: #542e14;
+  color: #ffe5c3;
+}
+.draw-lock {
+  position: absolute;
+  inset: 0;
+  cursor: progress;
+}
+.drawing-print {
+  display: none;
+}
+@media (max-width: 1120px) {
+  .draw-content {
+    grid-template-columns: 168px minmax(0, 1fr) 207px;
+  }
+  .draw-tools button {
+    font-size: 11px;
+    padding: 5px;
+    gap: 4px;
+    flex-direction: column;
+    flex: 1;
+  }
+  .draw-panel {
+    padding-inline: 9px;
+  }
+  .toolbar .tool {
+    padding-inline: 3px;
+    min-width: 37px;
+  }
+  .toolbar {
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+}
+@media print {
+  #root {
+    display: none !important;
+  }
+  html,
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: white !important;
+    overflow: visible !important;
+    height: auto !important;
+  }
+  .drawing-print,
+  .drawing-print svg {
+    display: block !important;
+  }
+}

@@ -1,0 +1,1 @@
+export default {worker:{format:'es'},build:{target:'es2023',chunkSizeWarningLimit:1500,license:{fileName:'THIRD-PARTY.md'}}}

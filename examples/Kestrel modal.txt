@@ -1,0 +1,38 @@
+ENGINEERING STUDIO  /  MODAL VIBRATION
+Kestrel · Arm simulations  /  Rear right arm  /  Arm vibration · 3 modes
+2027-01-01T06:27:26.848Z
+
+MODEL AND INPUTS
+One connected solid, part-local axes in mm. Aluminium
+E [MPa]    69000    Poisson ratio    0.33
+Fixed faces    F8
+Density [kg/m³]    2700
+F8  Plane  centre [mm] 0, 0, 2.5  area [mm²] 25.2
+
+MESH AND SOLVER
+Gmsh 4.13.1 / scikit-fem 11.0.0 / SciPy 1.15.3 ARPACK symmetric eigensolver
+Order 2 tetrahedra, target 6 mm
+761 vertices, 2094 elements, 13062 degrees of freedom
+Volume [mm³]    CAD 10734    mesh 10715
+Minimum quality    0.19565
+CAD face signature    ea19066b1235c3063101f9fff991975acb99744c85ced29daafe6e09cb3a7780
+
+RESULTS
+Shapes are normalised by peak nodal magnitude. Locations are in part-local mm.
+Mode 1    174.7059 Hz    relative residual 1.5703e-8    peak at 138.14, 0, 5
+Mode 2    390.3466 Hz    relative residual 1.2967e-8    peak at 138.14, 0, 5
+Mode 3    1222.015 Hz    relative residual 2.7383e-8    peak at 138.14, 0, 0
+
+ROTATIONAL SPEED SCREEN
+3 blades, 0 to 12000 rpm. Fixed natural frequencies. No spin stiffening, attached mass or damping.
+Mode 1    order 3    3494.12 rpm    inside range
+Mode 2    order 3    7806.93 rpm    inside range
+Mode 1    order 1    10482.35 rpm    inside range
+Mode 2    order 1    23420.79 rpm    outside range
+Mode 3    order 3    24440.31 rpm    outside range
+Mode 3    order 1    73320.92 rpm    outside range
+A frequency intersection alone does not predict vibration amplitude or a safe speed range.
+
+REVIEW
+Fixed support, linear elasticity and consistent mass. Isolated part without damping, prestress or attached masses. Normalised shapes show relative motion only.
+Review material data, restraints and mesh convergence. Validate against measurements before using these predictions.

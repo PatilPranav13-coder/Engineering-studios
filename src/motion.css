@@ -1,0 +1,192 @@
+.motion .motion-card,
+.pose-check {
+  display: grid;
+  gap: 5px;
+  padding: 12px;
+  margin-bottom: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--field);
+  overflow-wrap: anywhere;
+}
+.motion .motion-card strong {
+  font-size: 14px;
+  font-weight: 550;
+}
+.motion output {
+  font-size: 25px;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.motion small {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--muted);
+  white-space: normal;
+}
+.motion .motion-card .stat,
+.motion-card label,
+.motion .motion-card .action {
+  margin: 0;
+}
+.motion .motion-card input[type="range"] {
+  width: 100%;
+  margin: 6px 0 0;
+}
+.motion .joint-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.motion .joint-row button {
+  flex: 1;
+  min-width: 0;
+  font-size: 11.5px;
+  padding: 6px;
+}
+.motion .joint-row button[title] {
+  max-width: 30px;
+  flex: none;
+}
+.motion .joint-row select {
+  width: 59px;
+  flex: none;
+}
+.motion .joint-item {
+  justify-content: start;
+  width: 100%;
+  gap: 7px;
+  margin: 3px 0;
+  text-align: left;
+}
+.motion .joint-item svg.lucide {
+  height: 14px;
+  width: 14px;
+}
+.motion .joint-item span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+}
+.motion .joint-item small {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.motion label {
+  justify-content: space-between;
+}
+.motion select,
+.motion input[type="text"],
+.motion input[type="number"] {
+  min-width: 0;
+  max-width: 68%;
+  height: 27px;
+  color: var(--text);
+  background: var(--bar);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 3px 5px;
+}
+.motion input[type="number"] {
+  max-width: 45%;
+}
+.motion .joint-form select,
+.motion .joint-form input[type="number"] {
+  background: var(--field);
+}
+.motion .joint-form details {
+  padding: 9px;
+  border: 1px solid var(--line);
+  margin-top: 12px;
+  border-radius: 6px;
+}
+.motion .joint-form summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.motion .joint-vector {
+  margin: 11px 0;
+  font-size: 11.5px;
+}
+.motion .joint-vector > div {
+  display: flex;
+  gap: 4px;
+}
+.motion .joint-vector label {
+  min-width: 0;
+  display: block;
+  margin: 5px 0;
+}
+.motion .joint-vector input[type="text"],
+.motion .joint-vector input[type="number"] {
+  display: block;
+  max-width: 100%;
+  width: 100%;
+}
+.motion .pose-check {
+  margin: 7px 0 0;
+}
+.motion .joint-form .joint-row:first-of-type button {
+  background: var(--hover);
+}
+.motion .drive-readout {
+  font-size: 11.5px;
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  color: var(--muted);
+}
+.motion .drive-readout b {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.motion .joint-vector > div:focus-within label:focus-within {
+  flex: 1;
+  min-width: 55%;
+}
+.motion .joint-form input[type="text"] {
+  background: var(--field);
+}
+.stroke-scan {
+  margin-top: 10px;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.stroke-scan summary {
+  cursor: pointer;
+  color: var(--accent);
+  margin-bottom: 5px;
+}
+.stroke-points {
+  display: flex;
+  gap: 1px;
+}
+.stroke-points button {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  height: 20px;
+  background: #268c73;
+  border-radius: 2px;
+}
+.stroke-points button.flag {
+  background: #e97644;
+}
+.stroke-points button:hover {
+  outline: 1px solid var(--text);
+}
+.motion .stroke-result {
+  display: grid;
+  justify-content: start;
+  text-align: left;
+  font-size: 11px;
+  color: #e97644;
+}
+.motion .error {
+  white-space: normal;
+}
+.menu {
+  max-height: calc(100vh - 56px);
+  overflow-y: auto;
+}

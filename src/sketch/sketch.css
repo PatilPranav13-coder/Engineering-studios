@@ -1,0 +1,251 @@
+.sketch[open] {
+  position: fixed;
+  inset: 0;
+  max-width: none;
+  max-height: none;
+  width: 100vw;
+  height: 100vh;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  overflow: hidden;
+  background: var(--base);
+  color: var(--text);
+  display: grid;
+  grid-template-columns: 202px minmax(0, 1fr) 248px;
+  grid-template-rows: 52px minmax(0, 1fr) 29px;
+  font-size: 13px;
+}
+.sketch .sk-head,
+.sk-foot,
+.sk-float,
+.sk-pair {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sk-head,
+.sk-foot {
+  grid-column: 1/-1;
+  background: var(--bar);
+  padding: 0 15px;
+  border-bottom: 1px solid var(--line);
+}
+.sk-head strong {
+  margin: 0 12px 0 4px;
+  font-size: 14px;
+  max-width: 25vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sk-head > svg.lucide {
+  color: var(--accent);
+  width: 21px;
+  height: 21px;
+}
+.sketch button {
+  min-height: 29px;
+  font-size: 12px;
+  border-radius: 5px;
+}
+.sketch button.sk-finish {
+  background: #2673d3;
+  color: white;
+  font-weight: 600;
+  padding: 8px 14px;
+}
+.sketch button.sk-finish:hover {
+  background: #2069c3;
+}
+.sk-foot {
+  border-top: 1px solid var(--line);
+  gap: 26px;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.sk-foot b,
+.sk-foot span:last-child {
+  color: var(--accent);
+}
+.sk-foot span:nth-child(4) {
+  margin-left: auto;
+  white-space: pre;
+}
+.sk-left,
+.sk-right {
+  overflow: auto;
+  padding: 0 12px 16px;
+  scrollbar-width: thin;
+}
+.sk-right {
+  border-left: 1px solid var(--line);
+  padding: 0 16px 18px;
+}
+.sk-left {
+  border-right: 1px solid var(--line);
+  padding: 0 9px 16px;
+}
+.sketch h4 {
+  margin: 15px 5px 9px;
+  padding: 0;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1.25px;
+}
+.sketch p {
+  line-height: 1.6;
+  font-size: 12px;
+  color: var(--muted);
+  margin: 10px 6px;
+}
+.sk-tools,
+.sk-mods {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 3px;
+  margin-bottom: 7px;
+}
+.sk-mods {
+  grid-template-columns: repeat(3, 1fr);
+}
+.sk-left button {
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 6px;
+  width: 100%;
+}
+.sk-left button svg {
+  color: var(--muted);
+}
+.sk-left button.on svg,
+.sk-left button:hover svg {
+  color: var(--accent);
+}
+.sk-left > button,
+.sk-pair,
+.sk-list {
+  border-top: 1px solid var(--line);
+  padding-top: 7px;
+}
+.sk-list button {
+  margin-bottom: 2px;
+}
+.sketch .sk-action,
+.sketch input,
+.sketch select {
+  border: 1px solid var(--border);
+  background: var(--field);
+  border-radius: 5px;
+  padding: 6px 8px;
+}
+.sketch .sk-action {
+  background: var(--bar);
+  width: 100%;
+  margin: 6px 0;
+}
+.sk-right select {
+  width: 100%;
+}
+.sketch input:focus {
+  border-color: var(--accent);
+}
+.sk-field {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  align-items: center;
+  margin: 5px 0;
+  font-size: 12px;
+  padding-left: 5px;
+  color: var(--muted);
+}
+.sk-field input {
+  color: var(--text);
+  text-align: right;
+}
+.sk-pair button {
+  flex: 1;
+}
+.sk-report {
+  padding: 9px 11px;
+  background: var(--field);
+  border-radius: 5px;
+  color: var(--accent);
+  font-size: 12px;
+  line-height: 1.8;
+}
+.sk-stage {
+  position: relative;
+  min-width: 0;
+  background: var(--bg);
+}
+.sk-canvas {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  display: block;
+  outline: none;
+  touch-action: none;
+}
+.sk-entity {
+  color: #6ce1d9;
+}
+.light .sk-entity {
+  color: #087e8d;
+}
+.sk-entity.guide {
+  color: var(--muted);
+}
+.sk-entity.chosen,
+.sk-entity:hover {
+  color: #ffb854;
+}
+.light .sk-entity.chosen,
+.light .sk-entity:hover {
+  color: #bc6605;
+}
+.sk-float,
+.sk-hint {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--bar);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px #0001;
+  max-width: 96%;
+  width: max-content;
+}
+.sk-float {
+  top: 14px;
+  padding: 3px;
+  gap: 2px;
+}
+.sk-hint {
+  pointer-events: none;
+  bottom: 18px;
+  padding: 8px 14px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.sk-hint.bad {
+  color: #ff8677;
+}
+.light .sk-hint.bad {
+  color: #ab3018;
+}
+@media (max-width: 1030px) {
+  .sketch[open] {
+    grid-template-columns: 196px minmax(0, 1fr) 216px;
+  }
+  .sk-right {
+    padding: 0 9px 18px;
+  }
+  .sk-field {
+    grid-template-columns: 82px 1fr;
+  }
+}

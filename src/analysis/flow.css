@@ -1,0 +1,64 @@
+.flow-view {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  gap: 14px;
+  padding: 18px 6% 26px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.flow-view small,
+.flow-history {
+  color: var(--muted);
+  font-size: 12px;
+}
+.flow-history {
+  margin: 12px 0;
+  line-height: 1.7;
+}
+.flow-history summary {
+  cursor: pointer;
+}
+.flow-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.flow-row input {
+  flex: 1;
+  min-width: 50px;
+  accent-color: var(--accent);
+}
+.flow-row select,
+.flow-row button {
+  border: 1px solid var(--border);
+  background: var(--field);
+  color: var(--text);
+  padding: 6px 10px;
+  border-radius: 5px;
+}
+.flow-row button[aria-pressed="true"],
+.flow-row button:hover {
+  background: var(--active);
+  color: var(--accent);
+}
+.flow-view .flow-field {
+  flex: 1;
+  container-type: size;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.flow-view .flow-field canvas {
+  display: block;
+  height: auto;
+  cursor: crosshair;
+}
+.flow-view output {
+  min-height: 19px;
+  color: var(--text);
+}
