@@ -63,6 +63,8 @@ import {
 import { ViewCube } from "./viewcube.tsx";
 import { Designer, Tree, Properties } from "./panels.tsx";
 import "./style.css";
+import { Home, type StartAction } from "./Home.tsx";
+import { CommandSearch } from "./CommandSearch.tsx";
 import {
   RecoveryDialog,
   RecoveryStatus,
@@ -141,6 +143,10 @@ function App() {
     return [t];
   });
   const recovery = useRecovery(tabs);
+  const [home, setHome] = useState<"launch" | "menu" | null>(() =>
+    localStorage.studioStart === "off" ? null : "launch",
+  );
+  const [guidedArm, setGuidedArm] = useState(false);
   const [index, setIndex] = useState(0),
     current = tabs[index],
     { doc, ids } = current,
@@ -183,8 +189,7 @@ function App() {
     y: number;
     name: string;
   } | null>(null);
-  const [dialog, setDialog] = useState(""),
-    [query, setQuery] = useState("");
+  const [dialog, setDialog] = useState("");
   const [designer, setDesigner] = useState<Curve | null | undefined>();
   const [draft, setDraft] = useState<Sketch>();
   const [preview, setPreview] = useState<Curve>();
@@ -568,6 +573,15 @@ function App() {
     setMeasure(false);
     closeDesigner();
   }
+  function showTab(t: Tab) {
+    const replaceSample =
+      home === "launch" &&
+      tabs.length === 1 &&
+      current.saved === current.doc &&
+      !current.key;
+    setTabs(replaceSample ? [t] : [...tabs, t]);
+    switchTo(replaceSample ? 0 : tabs.length);
+  }
   function newTab(p: Project, key?: string, recoveryId?: string) {
     const t = tab(p, key);
     if (recoveryId) {
@@ -575,8 +589,7 @@ function App() {
       t.saved = undefined;
     }
     t.ids = p.document.items.length ? [p.document.items[0].id] : [];
-    setTabs([...tabs, t]);
-    switchTo(tabs.length);
+    showTab(t);
     message("Opened " + p.name);
   }
   async function close(i: number) {
@@ -600,14 +613,56 @@ function App() {
   }
   async function open() {
     const file = await native.open();
-    if (!file) return;
+    if (!file) return false;
     const existing = tabs.findIndex((t) => t.key === file.key);
     if (existing !== -1) {
       switchTo(existing);
       message("Switched to the open project");
-      return;
+      return true;
     }
     await loadProject(file.text, file.key);
+    return true;
+  }
+  function blankProject() {
+    let n = Math.max(1, tabs.length);
+    while (tabs.some((t) => t.doc.name === "Untitled " + n)) n++;
+    return project("Untitled " + n);
+  }
+  async function start(action: StartAction) {
+    if (action === "new") newTab(blankProject());
+    if (action === "open" && !(await open())) return;
+    if (action === "import") {
+      const file = await native.geometry();
+      if (!file) return;
+      const solids = await importParts(file);
+      const blank = blankProject();
+      const next = commit(
+        tab(blank),
+        replace(blank, solids),
+        solids.map((i) => i.id),
+      );
+      snapshot(next.doc);
+      await rebuild(solids);
+      showTab(next);
+      fitNext.current = "Isometric";
+      configure({ pan: false, mode: "Object" });
+      message(
+        "Imported " + file.name + " into a new project. Save to keep it.",
+      );
+    }
+    if (action === "drone") await drone();
+    if (action === "arm") {
+      const sample = read(armSample);
+      await rebuild(sample.document.items);
+      newTab(sample);
+      setMotion(false);
+      setGuidedArm(true);
+      setStudy(true);
+    }
+    if (action === "assistant") assistantCommand.run();
+    if (action === "help") setDialog("Workspace guide");
+    if (action === "recover") recovery.show(true);
+    setHome(null);
   }
   async function loadProject(text: string, key?: string, recoveryId?: string) {
     const p = read(text);
@@ -981,7 +1036,6 @@ function App() {
     configure({ light: !settings.light });
   }
   function search() {
-    setQuery("");
     setDialog("Commands");
   }
   const assistantCommand = cmd(
@@ -1016,11 +1070,7 @@ function App() {
   );
   const menus: Record<string, Cmd[]> = {
     File: [
-      cmd(
-        "New project",
-        () => newTab(project("Untitled " + tabs.length)),
-        "Ctrl+N",
-      ),
+      cmd("New project", () => newTab(blankProject()), "Ctrl+N"),
       cmd("Open project", open, "Ctrl+O"),
       cmd("Save", () => save(), "Ctrl+S"),
       cmd("Save as…", () => save(true), "Ctrl+Shift+S"),
@@ -1182,6 +1232,7 @@ function App() {
       cmd("Full screen", () => native.fullscreen(), "F11"),
     ],
     Help: [
+      cmd("Start screen", () => setHome("menu"), "Ctrl+Home", designing),
       cmd("Workspace guide", () => setDialog("Workspace guide")),
       cmd("Keyboard shortcuts", () => setDialog("Keyboard shortcuts")),
       cmd("Software updates", () => native.updates()),
@@ -1218,7 +1269,15 @@ function App() {
   }
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (recovery.visible || draft || manager || drawing || study || assistant)
+      if (
+        home ||
+        recovery.visible ||
+        draft ||
+        manager ||
+        drawing ||
+        study ||
+        assistant
+      )
         return;
       if (e.key === "Escape") {
         setMenu(null);
@@ -1346,6 +1405,16 @@ function App() {
             </button>
           ))}
         <div className="grow" />
+        <button
+          className="start-link"
+          aria-label="Start screen"
+          title="Start screen"
+          disabled={busy || designing}
+          onClick={() => setHome("menu")}
+        >
+          <L.LayoutGrid />
+          <span>Start</span>
+        </button>
         <button
           className="open-assistant"
           title="Design assistant · Ctrl Shift J"
@@ -1546,13 +1615,31 @@ function App() {
           </div>
           <ViewCube q={orient} view={(v) => view(v)} />
           {pending && <div className="loading">Building geometry…</div>}
-          {!visibleItems.length && !designing && (
-            <div className="empty">
-              {items.length
-                ? "All features are paused"
-                : "Choose Sketch, a solid or Equation to begin"}
-            </div>
-          )}
+          {!visibleItems.length &&
+            !designing &&
+            !pending &&
+            (items.length ? (
+              <div className="empty">All features are paused</div>
+            ) : (
+              <div className="blank-start">
+                <strong>Start your first part</strong>
+                <div>
+                  <button disabled={busy} onClick={() => run(menus.Insert[4])}>
+                    <L.PencilRuler />
+                    Draw a sketch
+                  </button>
+                  <button disabled={busy} onClick={() => run(menus.Insert[0])}>
+                    <L.Box />
+                    Add a box
+                  </button>
+                  <button disabled={busy} onClick={() => run(menus.File[4])}>
+                    <L.Import />
+                    Import a model
+                  </button>
+                </div>
+                <small>Drag to orbit · Scroll to zoom · F to fit</small>
+              </div>
+            ))}
           <div className="dock">
             {icon(L.House, "Reset camera", () => view("Isometric"))}
             {icon(
@@ -1758,6 +1845,14 @@ function App() {
         <i />
         <RecoveryStatus state={recovery} disabled={busy || designing} />
       </footer>
+      {home && (
+        <Home
+          current={doc.name}
+          start={start}
+          busy={busy}
+          recovery={recovery.entries.length}
+        />
+      )}
       {recovery.visible && (
         <RecoveryDialog
           state={recovery}
@@ -1790,19 +1885,7 @@ function App() {
               {icon(L.X, "Close", () => setDialog(""))}
             </div>
             {dialog === "Commands" ? (
-              <>
-                <input
-                  autoFocus
-                  placeholder="Find a command…"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                />
-                {list(
-                  all.filter((c) =>
-                    c.name.toLowerCase().includes(query.toLowerCase()),
-                  ),
-                )}
-              </>
+              <CommandSearch commands={all} run={run} />
             ) : dialog === "Keyboard shortcuts" ? (
               list(all.filter((c) => c.shortcut))
             ) : dialog === "About" ? (
@@ -1879,10 +1962,14 @@ function App() {
       )}
       {study && (
         <StudyEditor
+          guided={guidedArm}
           project={doc}
           items={visibleItems}
           selected={selected?.id}
-          close={() => setStudy(false)}
+          close={() => {
+            setStudy(false);
+            setGuidedArm(false);
+          }}
           apply={(studies) => {
             const next = commit(
               current,
@@ -1891,6 +1978,7 @@ function App() {
             snapshot(next.doc);
             update(next);
             setStudy(false);
+            setGuidedArm(false);
             message("Applied studies. Save the project to keep them.");
           }}
         />

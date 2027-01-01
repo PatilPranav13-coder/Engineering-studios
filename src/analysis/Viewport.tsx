@@ -34,6 +34,7 @@ const lut = Array.from({ length: 512 }, (_, i) => {
 type Camera = { az: number; el: number; x: number; y: number; zoom: number };
 const iso: Camera = { az: -1.17, el: 0.63, x: 0, y: 0, zoom: 1 };
 type Props = {
+  guided?: boolean;
   r: Result;
   study: Study;
   field: Field;
@@ -313,7 +314,7 @@ function paint(canvas: HTMLCanvasElement, props: Props, c: Camera) {
 export function Viewport(props: Props) {
   const { r, field, boundary } = props;
   const ref = useRef<HTMLCanvasElement>(null);
-  const [c, camera] = useState(iso),
+  const [c, camera] = useState(props.guided ? { ...iso, az: -2.05 } : iso),
     [over, hover] = useState(-1),
     [reading, read] = useState(0);
   const drag = useRef<{

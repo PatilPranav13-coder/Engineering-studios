@@ -38,6 +38,10 @@ app
 try {
   const page = await app.firstWindow();
   await page.locator("header").waitFor();
+  if (await page.locator(".start-screen[open]").count())
+    await page
+      .getByRole("button", { name: "Continue to workspace", exact: true })
+      .click();
   // Keep the test theme deterministic across repeated launches.
   const previousTheme = await page.evaluate(() => localStorage.theme ?? null);
   if (previousTheme === "light")

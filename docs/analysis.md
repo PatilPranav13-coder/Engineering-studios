@@ -2,6 +2,14 @@
 
 For temperature fields, heat flow, natural frequencies, rotor speed screening and linear stability see the [drone simulation lab](physics.md).
 
+## Try the guided example
+
+In 0.14.6, choose **Start → Try arm check**. Let the preview load. It opens in **Inspect** so you can rotate the arm without changing which faces are fixed or loaded.
+
+1. Find the green support and four orange motor holes. Choose **Review motor load**, check the sample force and material, then **Run arm check**.
+2. Review bending. The calculated motion is useful for comparing meshes. The peak stress is unresolved in this example. Do not use that peak to size a part.
+3. Choose **Review vibration**. The shape illustrates a mode of motion at an exaggerated scale. Choose **Return to stress** to export the arm. Choose **Apply studies** and save the project to keep the results.
+
 ## Check a drone arm from import to export
 
 1. Open **File → Drone arm study** for the Kestrel example. For your own part, use **Import geometry** or model a solid, select it and press **F6**. If the project already has studies, choose a static study or add one and confirm the **Part** selection.

@@ -19,12 +19,19 @@ const desktop = await _electron.launch({
 try {
   const page = await desktop.firstWindow();
   await page.locator("header").waitFor();
+  if (await page.locator(".start-screen[open]").count())
+    await page
+      .getByRole("button", { name: "Continue to workspace", exact: true })
+      .click();
   if (executablePath) {
     const installation = await desktop.evaluate(({ app }) => ({
       version: app.getVersion(),
       packaged: app.isPackaged,
     }));
-    assert.deepEqual(installation, { version: manifest.version, packaged: true });
+    assert.deepEqual(installation, {
+      version: manifest.version,
+      packaged: true,
+    });
     console.log("PASS packaged app version", installation.version);
   }
   await desktop.evaluate(({ app, dialog }) => {

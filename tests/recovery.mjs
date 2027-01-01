@@ -40,6 +40,11 @@ async function start(target) {
     timeout: 40000,
   });
   page = await app.firstWindow();
+  await page.locator("header").waitFor();
+  if (await page.locator(".start-screen[open]").count())
+    await page
+      .getByRole("button", { name: "Continue to workspace", exact: true })
+      .click();
   page.setDefaultTimeout(45000);
   page.on("pageerror", (err) => console.error(err));
   await app.evaluate(({ dialog }, target) => {

@@ -2,7 +2,16 @@
 
 Engineering-studios is a platform to design models, assemble prototypes and test engineering assumptions on your desktop.
 
-![Engineering Studio design assistant](docs/assistant.png)
+![Start screen with project actions and the Kestrel X4 example](docs/start.png)
+
+## Start a project in 0.14.6
+
+- **New design** opens a blank workspace. Choose **Draw a sketch** or **Add a box** to make your first part.
+- **Open project** resumes a saved design. **Import model** puts STEP, STL or OBJ geometry in a separate project. To add geometry to the current project, use **File → Import STEP, STL or OBJ**.
+- **Design with AI** opens the optional assistant. You can work manually without setting it up.
+- **Try arm check** walks through a drone arm test. **Explore assembly** opens the whole editable quadcopter.
+
+Press **Ctrl+K** on Windows or **Cmd+K** on Mac to find a tool by typing a task such as move, stress or 3D print. Use the arrow keys to choose a result, then press **Enter**. To revisit these choices, select **Start** or **Help → Start screen**. Clear **Show on startup** to go straight to the workspace next time.
 
 The application is a local desktop CAD workbench for Windows and macOS. Open the four-part bearing flange example, edit dimensions, create basic solids and plot curves and mathematical surfaces. Convert suitable curves into Open CASCADE wires and export them to STEP. Save editable projects as `.estudio` files. No account, Python service or AI key is needed.
 
@@ -14,7 +23,7 @@ Open **File → Drone arm study → Arm check**. Confirm the material, motor for
 
 [Watch the Kestrel arm check](docs/arm-check.mp4) · [Run the usability pilot](docs/pilot/README.md) · [Contributing](CONTRIBUTING.md)
 
-In version 0.14.5, open **Displacement probe** in the right panel of a static study. Set a location before solving to compare signed motion across meshes. You can record up to three measurements and save the comparison with your project. See [point measurements](docs/analysis.md#compare-a-displacement-measurement).
+From version 0.14.5, open **Displacement probe** in the right panel of a static study. Set a location before solving to compare signed motion across meshes. You can record up to three measurements and save the comparison with your project. See [point measurements](docs/analysis.md#compare-a-displacement-measurement).
 
 ## Static stress update
 
@@ -47,8 +56,8 @@ On Windows, use `npm.cmd` if PowerShell blocks `npm.ps1`. After setup, `npm run 
 
 ## Local packages
 
-- **Windows x64** — Open `release/0.14.5/Engineering Studio-win32-x64/Engineering Studio.exe`. Keep the directory together. For PCs that fail to initialize a GPU, start the same executable with `--software`.
-- **macOS** — Build on the target Mac to produce a native app under `release/0.14.5`. The macOS CI job extracts its ZIP and uses the restored app for desktop tests. Development bundles are unsigned and macOS may block them. Signing, notarization and installation tests on end-user devices are pending.
+- **Windows x64** — Open `release/0.14.6/Engineering Studio-win32-x64/Engineering Studio.exe`. Keep the directory together. For PCs that fail to initialize a GPU, start the same executable with `--software`.
+- **macOS** — Build on the target Mac to produce a native app under `release/0.14.6`. The macOS CI job extracts its ZIP and uses the restored app for desktop tests. Development bundles are unsigned and macOS may block them. Signing, notarization and installation tests on end-user devices are pending.
 
 
 ## Run the drone simulation lab

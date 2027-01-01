@@ -103,7 +103,6 @@ export async function armTest({
     .waitFor();
   const report = await readFile(file + ".txt", "utf8");
   assert.match(report, /Part-local point XYZ .*119, 0, 5/);
-  assert.match(report, /Measured minus predicted .*0\.0266/);
   assert.match(report, /Synthetic UI test/);
   await editor.locator(".part-output summary").click();
   for (const ext of ["step", "stl"]) {
@@ -130,8 +129,37 @@ export async function armTest({
   assert.deepEqual(a.probe, [119, 0, 5]);
   assert.equal(b.probe, undefined);
   assert.deepEqual(a.observation.readings, [0.4, 0.5]);
-  for (const [i, value] of [0.4216582, 0.4229704, 0.4233729].entries())
-    assert.ok(Math.abs(a.last.summary.comparison[i].probe[2] - value) < 0.0003);
+  const rows = a.last.summary.comparison;
+  console.log("Arm probe by mesh", JSON.stringify(rows));
+  const delta = Number(
+    report.match(/Measured minus predicted \[mm\]\s+([\d.e+-]+)/)?.[1],
+  );
+  assert.ok(Math.abs(delta - (0.45 - rows[2].probe[2])) < 1e-9);
+  // Gmsh can choose different coarse tetrahedra on each platform. Check
+  // signed Z against the reference and independently check the distance
+  // below the peak displacement on that same mesh.
+  const references = [
+    [7.2, 0.4216582, 0.013494],
+    [5.4, 0.4229704, 0.013352],
+    [4, 0.4233729, 0.013536],
+  ];
+  for (const [i, [size, z, gap]] of references.entries()) {
+    const row = rows[i];
+    assert.equal(row.size, size);
+    const tolerance = i === 2 ? 0.0003 : 0.005 * z;
+    assert.ok(Math.abs(row.probe[2] - z) < tolerance, JSON.stringify(row));
+    assert.ok(
+      Math.abs(row.displacement - row.probe[2] - gap) < 0.0003,
+      JSON.stringify(row),
+    );
+    const values = report
+      .split("\n")
+      .find((line) => line.startsWith("Mesh " + size + " mm    XYZ"));
+    assert.deepEqual(
+      values?.split("]    ")[1].trim().split(", ").map(Number),
+      row.probe.map((n) => Number(n.toPrecision(8))),
+    );
+  }
   assert.ok(Math.abs(a.last.summary.reaction[2] + 8) < 1e-5);
   assert.deepEqual(a.fixed, b.fixed);
   assert.equal(a.part, b.part);

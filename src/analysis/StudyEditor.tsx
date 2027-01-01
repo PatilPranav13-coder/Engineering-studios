@@ -45,6 +45,7 @@ import {
 } from "./study.ts";
 import "./study.css";
 type Props = {
+  guided?: boolean;
   project: Project;
   items: Item[];
   selected?: string;
@@ -111,7 +112,14 @@ const withoutFields = (r: Result) => ({
   shearModulus: undefined,
   strain: undefined,
 });
-export function StudyEditor({ project, items, selected, close, apply }: Props) {
+export function StudyEditor({
+  project,
+  items,
+  selected,
+  close,
+  apply,
+  guided,
+}: Props) {
   const parts = items.filter((q): q is Solid => q.type === "Body");
   const first =
     parts.find((q) => q.id === selected) ??
@@ -131,6 +139,7 @@ export function StudyEditor({ project, items, selected, close, apply }: Props) {
     [busy, progress] = useState(""),
     [message, say] = useState("");
   const [setup, setSetup] = useState(false);
+  const [guide, showGuide] = useState(guided);
   const [pair, setPair] = useState<ArmPair>();
   const currentPair = pairCurrent(pair, all);
   const previous = partner(s, all);
@@ -157,6 +166,7 @@ export function StudyEditor({ project, items, selected, close, apply }: Props) {
   useLayoutEffect(() => {
     const el = modal.current!;
     el.showModal();
+    if (guided) void run(false);
     return () => el.close();
   }, []);
   const prop = items.find(
@@ -171,6 +181,12 @@ export function StudyEditor({ project, items, selected, close, apply }: Props) {
       ? s.physics
       : undefined;
   const kind = s?.physics?.mode ?? "static";
+  const guiding = !!(
+    guide &&
+    part &&
+    (paired ||
+      (s.id === project.document.studies?.[0]?.id && kind === "static"))
+  );
   const solved = !!(q || r?.flow || r?.thermal || r?.spectrum);
   const [modeIndex, selectMode] = useState(0),
     [animate, play] = useState(false);
@@ -392,8 +408,8 @@ export function StudyEditor({ project, items, selected, close, apply }: Props) {
       );
       if (panel.current) panel.current.scrollTop = 0;
       show(!solve);
-      edges(!solve);
-      tool(solve ? "Inspect" : "Fix");
+      edges(!solve && !guiding);
+      tool(solve || (guiding && !stale) ? "Inspect" : "Fix");
       if (stale)
         say("Part geometry changed. Assign boundary conditions again.");
     } catch (e) {
@@ -1307,6 +1323,37 @@ export function StudyEditor({ project, items, selected, close, apply }: Props) {
               </>
             )}
           </div>
+          {guiding && (
+            <section className="arm-guide" aria-label="Arm check guide">
+              <div>
+                <strong>
+                  {!paired
+                    ? "1 of 3 · Check the setup"
+                    : kind === "modal"
+                      ? "3 of 3 · Review vibration"
+                      : "2 of 3 · Review bending"}
+                </strong>
+                <p>
+                  {!paired
+                    ? !r
+                      ? "Preview the arm to see its mounting faces."
+                      : !ready
+                        ? "Use Fix for the clamped end and Load for the motor holes."
+                        : "The fixed end is green. The four motor holes are orange. Review the motor load below to check the material and force."
+                    : kind === "modal"
+                      ? "The mode shows a pattern of motion. Its size is exaggerated. Return to stress to export the part, then apply and save both studies."
+                      : "Check displacement and the mesh warning on the right. If peak stress changes with mesh size, refine before using that value."}
+                </p>
+              </div>
+              <button
+                aria-label="Dismiss guide"
+                title="Dismiss guide"
+                onClick={() => showGuide(false)}
+              >
+                <I.X />
+              </button>
+            </section>
+          )}
           {paired && other && (
             <div className="arm-pair">
               <strong>
@@ -1329,6 +1376,7 @@ export function StudyEditor({ project, items, selected, close, apply }: Props) {
             <FlowView r={r} say={say} />
           ) : r ? (
             <Viewport
+              guided={guiding}
               r={r}
               study={s}
               field={view}
@@ -1400,14 +1448,37 @@ export function StudyEditor({ project, items, selected, close, apply }: Props) {
                 {flow ? "Pa, mm, °C" : heat ? "W, mm, °C" : "N, mm, MPa"}
               </span>
             )}
-            <button
-              disabled={!ready || !!busy}
-              className="fea-primary"
-              onClick={() => run(true)}
-            >
-              <I.Play />
-              {"Solve " + kind}
-            </button>
+            {guiding ? (
+              paired ? (
+                <button
+                  className="fea-primary"
+                  disabled={!!busy}
+                  onClick={() => {
+                    if (other) selectStudy(all.indexOf(other));
+                  }}
+                >
+                  {kind === "modal" ? "Return to stress" : "Review vibration"}
+                  <I.ArrowRight />
+                </button>
+              ) : (
+                <button
+                  disabled={!ready || !!busy}
+                  className="fea-primary"
+                  onClick={() => setSetup(true)}
+                >
+                  Review motor load <I.ArrowRight />
+                </button>
+              )
+            ) : (
+              <button
+                disabled={!ready || !!busy}
+                className="fea-primary"
+                onClick={() => run(true)}
+              >
+                <I.Play />
+                {"Solve " + kind}
+              </button>
+            )}
           </div>
         </div>
         <fieldset className="fea-panel" ref={panel} disabled={!!busy}>
