@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { surfaceValue } from "./surface.ts";
+import { surfacePoint } from "./probe.ts";
 import { RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
 import {
   fmt,
@@ -8,6 +9,7 @@ import {
   type Field,
   type Study,
   type Boundary,
+  type Vector,
 } from "./study.ts";
 const colours = [
   [44, 64, 176],
@@ -40,7 +42,7 @@ type Props = {
   animate: boolean;
   wire: boolean;
   boundary: Boundary;
-  pick: (face: number) => void;
+  pick: (face: number, point?: Vector) => void;
   highlight: number;
   showBC: boolean;
 };
@@ -256,6 +258,26 @@ function paint(canvas: HTMLCanvasElement, props: Props, c: Camera) {
     }
   ctx.putImageData(img, 0, 0);
   ctx.scale(res, res);
+  if (study.probe) {
+    const pos = study.probe.map(
+      (n, i) => n + factor * (r.summary?.probe?.offset[i] ?? 0),
+    ) as Vector;
+    const [u, v] = point(...pos);
+    const x = ((u - (right + l) / 2) * scale + w / 2) / res + c.x;
+    const y = ((v - (t + bot) / 2) * scale + h / 2) / res + c.y;
+    ctx.beginPath();
+    ctx.arc(x, y, 6, 0, 2 * Math.PI);
+    ctx.fillStyle = "#ffbd45";
+    ctx.fill();
+    ctx.strokeStyle = "#102435";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y, 8, 0, 2 * Math.PI);
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
   const ox = 48,
     oy = h / res - 50;
   ctx.font = "bold 11px Segoe UI, sans-serif";
@@ -278,7 +300,14 @@ function paint(canvas: HTMLCanvasElement, props: Props, c: Camera) {
     const x = Math.floor(((e.clientX - box.left) * w) / box.width),
       y = Math.floor(((e.clientY - box.top) * h) / box.height);
     const i = x >= 0 && x < w && y >= 0 && y < h ? y * w + x : -1;
-    return { triangle: hits[i] ?? -1, value: probe[i] ?? 0 };
+    return {
+      triangle: hits[i] ?? -1,
+      value: probe[i] ?? 0,
+      point:
+        props.boundary === "Probe" && hits[i] >= 0
+          ? surfacePoint(verts, r.triangles, v, hits[i], x, y)
+          : undefined,
+    };
   };
 }
 export function Viewport(props: Props) {
@@ -295,7 +324,11 @@ export function Viewport(props: Props) {
     did: boolean;
   } | null>(null);
   const hit = useRef<
-    (e: React.PointerEvent) => { triangle: number; value: number }
+    (e: React.PointerEvent) => {
+      triangle: number;
+      value: number;
+      point?: Vector;
+    }
   >(() => ({ triangle: -1, value: 0 }));
   useLayoutEffect(() => {
     const canvas = ref.current!;
@@ -333,6 +366,7 @@ export function Viewport(props: Props) {
     props.study,
     props.wire,
     props.showBC,
+    props.boundary,
     c,
   ]);
   const zoom = (f: number) =>
@@ -405,9 +439,9 @@ export function Viewport(props: Props) {
         onPointerLeave={() => hover(-1)}
         onPointerCancel={() => (drag.current = null)}
         onPointerUp={(e) => {
-          const i = hit.current(e).triangle;
+          const { triangle: i, point } = hit.current(e);
           if (drag.current && !drag.current.did && !drag.current.pan && i >= 0)
-            props.pick(r.faceIds[i]);
+            props.pick(r.faceIds[i], point);
           drag.current = null;
         }}
       />
@@ -423,35 +457,42 @@ export function Viewport(props: Props) {
         </div>
       )}
       <div className="fea-hint">
-        {face
-          ? "F" +
-            (r.faceIds[over] + 1) +
-            " · " +
-            face.kind +
-            " · " +
-            fmt(face.area) +
-            " mm²" +
-            (r.summary || r.thermal || r.spectrum
-              ? " · Surface " + fmt(reading) + " " + units[field]
-              : " · Centre " + xyz(face.center))
-          : (boundary === "Inspect"
-              ? "Hover to inspect"
-              : props.study.physics?.mode === "flow"
-                ? "Click to assign " +
-                  (boundary === "Fix"
-                    ? "inlet"
-                    : boundary === "Load"
-                      ? "outlet"
-                      : "heated wall")
-                : props.study.physics?.mode === "thermal"
+        {boundary === "Probe"
+          ? "Click to set a displacement probe in part coordinates"
+          : face
+            ? "F" +
+              (r.faceIds[over] + 1) +
+              " · " +
+              face.kind +
+              " · " +
+              fmt(face.area) +
+              " mm²" +
+              (r.summary || r.thermal || r.spectrum
+                ? (field === "Displacement"
+                    ? " · Display estimate "
+                    : " · Surface ") +
+                  fmt(reading) +
+                  " " +
+                  units[field]
+                : " · Centre " + xyz(face.center))
+            : (boundary === "Inspect"
+                ? "Hover to inspect"
+                : props.study.physics?.mode === "flow"
                   ? "Click to assign " +
                     (boundary === "Fix"
-                      ? "temperature"
+                      ? "inlet"
                       : boundary === "Load"
-                        ? "heat"
-                        : "convection")
-                  : "Click a face to " + boundary.toLowerCase()) +
-            " · Drag to orbit · Shift-drag to pan"}
+                        ? "outlet"
+                        : "heated wall")
+                  : props.study.physics?.mode === "thermal"
+                    ? "Click to assign " +
+                      (boundary === "Fix"
+                        ? "temperature"
+                        : boundary === "Load"
+                          ? "heat"
+                          : "convection")
+                    : "Click a face to " + boundary.toLowerCase()) +
+              " · Drag to orbit · Shift-drag to pan"}
       </div>
     </div>
   );

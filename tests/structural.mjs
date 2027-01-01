@@ -36,13 +36,21 @@ const settings = {
   order: 2,
   force: [100, 0, 0],
 };
-const axial = await task(step, settings);
+const probe = [25, 0, 5];
+const axial = await task(step, { ...settings, probe });
 const near = (v, expected, tol = 1e-7) =>
   assert.ok(
     Math.abs(v - expected) <= Math.abs(expected) * tol,
     v + " vs " + expected,
   );
 near(axial.summary.displacement, 0.001);
+assert.deepEqual(axial.summary.probe.point, probe);
+near(axial.summary.probe.offset[0], 0.00075);
+assert.ok(Math.hypot(...axial.summary.probe.offset.slice(1)) < 1e-10);
+await assert.rejects(
+  task(step, { ...settings, probe: [25, 0, 5.1] }),
+  /Probe outside/,
+);
 near(axial.summary.stress, 2);
 near(axial.summary.strain, 1e-5);
 near(axial.summary.energy, 0.05);
@@ -53,7 +61,8 @@ assert.equal(axial.surfaceTensors.length, 18 * axial.faceIds.length);
 near(axial.summary.surfaceStress, 2);
 near(surfaceValue(axial, 1, 0.2, 0.3), 2);
 near(surfaceValue(axial, 1, 0.2, 0.3, true), 1e-5);
-const linear = await task(step, { ...settings, order: 1 });
+const linear = await task(step, { ...settings, order: 1, probe: [0, 0, 2.5] });
+near(linear.summary.probe.offset[0], 0.0005);
 assert.equal(linear.summary.sampling, "constant");
 assert.equal(linear.surfaceTensors, undefined);
 near(surfaceValue(linear, 0, 0.2, 0.3), 2);
@@ -69,10 +78,16 @@ for (const size of [5, 3]) {
     ...settings,
     size,
     force: [0, 0, -10],
+    probe,
     poisson: 0.3,
   });
   const expected = (10 * 100 ** 3) / (3 * 200000 * ((10 * 5 ** 3) / 12));
   near(bend.summary.meanLoaded, expected, 0.04);
+  near(
+    bend.summary.probe.offset[2],
+    -expected * ((0.75 ** 2 * (3 - 0.75)) / 2),
+    0.04,
+  );
   near(bend.summary.reaction[2], 10);
   assert.equal(bend.summary.sampling, "corners");
   near(Math.max(...bend.mises), bend.summary.surfaceStress);

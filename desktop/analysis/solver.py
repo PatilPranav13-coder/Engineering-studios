@@ -372,6 +372,19 @@ def run(a, path):
                    surfaceFace=int(labels[tri]),
                    reaction=reaction.tolist(),residual=balance,energy=float(.5*u@rhs),
                    meanLoaded=(np.dot(u,rhs)/np.linalg.norm(force)).item())
+    if "probe" in a:
+        probe = a["probe"]
+        require(isinstance(probe, list) and len(probe) == 3, "Enter three local probe coordinates in mm.")
+        point = np.array([number(v, -1e9, 1e9) for v in probe], dtype=float)
+        # Evaluate the full displacement basis, including the six edge nodes of
+        # each quadratic tet. A nearby vertex can move by a different amount.
+        try:
+            offset = [float((b.probes(point[:, None]) @ dofs)[0]) for dofs, b in basis.split(u)]
+        except ValueError as exc:
+            raise ValueError("Probe outside the " + str(a["size"]) +
+                             " mm mesh. Move it inside the solid or onto a flat face.") from exc
+        require(np.isfinite(offset).all(), "Probe displacement is not finite.")
+        summary["probe"] = dict(point=point.tolist(), offset=offset)
     result.update(summary=summary,offsets=displacement.ravel().tolist(),mises=face_mises.max(axis=1).tolist(),
                   strain=face_principal.max(axis=1).tolist())
     return result

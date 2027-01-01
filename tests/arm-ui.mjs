@@ -40,6 +40,16 @@ export async function armTest({
     .locator(".menu")
     .getByText("Drone arm study", { exact: true })
     .click();
+  const probe = editor.locator(".probe-panel");
+  await probe.locator("summary").click();
+  for (const [axis, value] of [
+    ["X", 119],
+    ["Y", 0],
+    ["Z", 5],
+  ])
+    await field("Probe " + axis).fill(String(value));
+  await click("Set point");
+  await probe.getByText("Set at 119, 0, 5 mm").waitFor();
   await click("Arm check");
   await setup.waitFor();
   assert.equal(await field("Motor force Z").inputValue(), "10");
@@ -77,6 +87,24 @@ export async function armTest({
   assert.equal(await field("Rotor blades").inputValue(), "2");
   await click("View stress");
   assert.equal(await editor.locator(".fea-stat").first().innerText(), peak);
+  await field("Probe axis").selectOption("2");
+  await click("Record readings");
+  await probe.getByText(/Enter at least one/).waitFor();
+  await field("Reading 1").fill("0.4");
+  await field("Reading 2").fill("0.5");
+  await probe.getByLabel("Specimen and setup").fill("Synthetic UI test");
+  await click("Record readings");
+  await probe.getByText(/Mean 0.45 mm/).waitFor();
+  await page.screenshot({ path: dir + "/arm-probe.png" });
+  await click("Report");
+  await editor
+    .locator(".fea-msg")
+    .filter({ hasText: "checked-arm.txt" })
+    .waitFor();
+  const report = await readFile(file + ".txt", "utf8");
+  assert.match(report, /Part-local point XYZ .*119, 0, 5/);
+  assert.match(report, /Measured minus predicted .*0\.0266/);
+  assert.match(report, /Synthetic UI test/);
   await editor.locator(".part-output summary").click();
   for (const ext of ["step", "stl"]) {
     await click(ext.toUpperCase());
@@ -99,6 +127,11 @@ export async function armTest({
   const [a, b] = doc.document.studies;
   assert.equal(doc.document.studies.length, 2);
   assert.equal(a.last.summary.comparison.length, 3);
+  assert.deepEqual(a.probe, [119, 0, 5]);
+  assert.equal(b.probe, undefined);
+  assert.deepEqual(a.observation.readings, [0.4, 0.5]);
+  for (const [i, value] of [0.4216582, 0.4229704, 0.4233729].entries())
+    assert.ok(Math.abs(a.last.summary.comparison[i].probe[2] - value) < 0.0003);
   assert.ok(Math.abs(a.last.summary.reaction[2] + 8) < 1e-5);
   assert.deepEqual(a.fixed, b.fixed);
   assert.equal(a.part, b.part);
@@ -110,6 +143,8 @@ export async function armTest({
   await shortcut("o");
   await wait();
   await page.keyboard.press("F6");
+  await probe.getByText(/Mean 0.45 mm/).waitFor();
+  await probe.getByText(/Historical values/).waitFor();
   await click("Arm check");
   await setup.getByText(/paired vibration study/).waitFor();
   assert.equal(await field("Max rpm").inputValue(), "10000");
@@ -164,6 +199,16 @@ export async function armTest({
     ) < 0.005,
     firstMode,
   );
+  await click("View stress");
+  await field("Deformation").selectOption("25");
+  await click("Top");
+  await probe.locator("summary").click();
+  await click("Pick point");
+  await editor.locator(".fea-model canvas").click();
+  await probe.getByText(/Set at/).waitFor();
+  assert.ok(Math.abs(Number(await field("Probe Z").inputValue()) - 5) < 1e-6);
+  assert.equal(await editor.locator(".fea-stat").count(), 0);
+  await click("Remove probe");
   await click("Discard");
   await startKernel();
   const solid = await importSTEP(new Blob([await readFile(file + ".step")]));

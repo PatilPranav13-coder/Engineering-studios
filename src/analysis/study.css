@@ -120,6 +120,53 @@
 .fea-panel input:focus {
   border-color: var(--accent);
 }
+.probe-panel {
+  margin: 12px 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.probe-panel summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.probe-panel[open] {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.probe-panel .probe-value {
+  display: contents;
+}
+.probe-actions {
+  display: flex;
+  gap: 5px;
+  margin-top: 8px;
+}
+.probe-actions button {
+  flex: 1;
+  padding: 6px 3px;
+}
+.probe-panel .probe-note {
+  align-items: stretch;
+  flex-direction: column;
+}
+.probe-panel .probe-note input {
+  width: 100%;
+}
+.probe-result {
+  margin-top: 10px;
+  padding: 9px;
+  background: var(--base);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.probe-result p {
+  margin: 5px 0;
+}
+.probe-result p b {
+  white-space: nowrap;
+  color: var(--text);
+}
 .fea-panel > select,
 .fea-panel .fea-wide,
 .fea-vector label,

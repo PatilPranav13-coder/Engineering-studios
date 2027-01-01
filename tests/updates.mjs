@@ -2,6 +2,7 @@ import { _electron } from "playwright-core";
 import { mkdir, mkdtemp } from "node:fs/promises";
 import { resolve } from "node:path";
 import assert from "node:assert/strict";
+import manifest from "../package.json" with { type: "json" };
 
 await mkdir(".artifacts", { recursive: true });
 const profile = await mkdtemp(resolve(".artifacts/updates-"));
@@ -18,6 +19,14 @@ const desktop = await _electron.launch({
 try {
   const page = await desktop.firstWindow();
   await page.locator("header").waitFor();
+  if (executablePath) {
+    const installation = await desktop.evaluate(({ app }) => ({
+      version: app.getVersion(),
+      packaged: app.isPackaged,
+    }));
+    assert.deepEqual(installation, { version: manifest.version, packaged: true });
+    console.log("PASS packaged app version", installation.version);
+  }
   await desktop.evaluate(({ app, dialog }) => {
     dialog.showMessageBox = async (_, options) => {
       app.testUpdateDialog = options;

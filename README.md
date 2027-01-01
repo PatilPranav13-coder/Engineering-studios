@@ -10,7 +10,11 @@ The application is a local desktop CAD workbench for Windows and macOS. Open the
 
 ## Check a drone arm offline
 
-In 0.14.3, open **File → Drone arm study → Arm check**. Confirm the material, motor force and speed range. **Run arm check** compares three meshes and solves the first three vibration modes on the same arm. Switch between **View vibration** and **View stress** without solving again. Choose **Export study part** to save the arm alone as STEP or STL. The sample's peak stress changes substantially with the mesh. Review the [workflow and limits](docs/analysis.md) before interpreting the results.
+Open **File → Drone arm study → Arm check**. Confirm the material, motor force and speed range. **Run arm check** compares three meshes and solves the first three vibration modes on the same arm. Switch between **View vibration** and **View stress** without solving again. Choose **Export study part** to save the arm alone as STEP or STL. The sample's peak stress changes substantially with the mesh. Review the [workflow and limits](docs/analysis.md) before interpreting the results.
+
+[Watch the Kestrel arm check](docs/arm-check.mp4) · [Run the usability pilot](docs/pilot/README.md) · [Contributing](CONTRIBUTING.md)
+
+In version 0.14.5, open **Displacement probe** in the right panel of a static study. Set a location before solving to compare signed motion across meshes. You can record up to three measurements and save the comparison with your project. See [point measurements](docs/analysis.md#compare-a-displacement-measurement).
 
 ## Static stress update
 
@@ -43,8 +47,8 @@ On Windows, use `npm.cmd` if PowerShell blocks `npm.ps1`. After setup, `npm run 
 
 ## Local packages
 
-- **Windows x64** — Open `release/0.14.4/Engineering Studio-win32-x64/Engineering Studio.exe`. Keep the directory together. For PCs that fail to initialize a GPU, start the same executable with `--software`.
-- **macOS** — Build on the target Mac to produce a native app under `release/0.14.4`. The macOS CI job packages the app and tests from source. Development bundles are unsigned and macOS may block them. Signing and on-device checks of the bundled archives are pending.
+- **Windows x64** — Open `release/0.14.5/Engineering Studio-win32-x64/Engineering Studio.exe`. Keep the directory together. For PCs that fail to initialize a GPU, start the same executable with `--software`.
+- **macOS** — Build on the target Mac to produce a native app under `release/0.14.5`. The macOS CI job extracts its ZIP and uses the restored app for desktop tests. Development bundles are unsigned and macOS may block them. Signing, notarization and installation tests on end-user devices are pending.
 
 
 ## Run the drone simulation lab

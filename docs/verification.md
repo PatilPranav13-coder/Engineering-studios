@@ -1,5 +1,9 @@
 # Desktop verification
 
+## Engineering Studio 0.14.5 displacement probe
+
+Run `npm run test:analysis` for axial surface and interior displacement, bending sign and an out-of-mesh rejection. Run `node --test tests/arm.test.mjs` for coordinate mapping, historical readings and invalid project data. After a build, `npm run smoke -- --arm` exercises the probe using the [Kestrel case](analysis.md#compare-a-displacement-measurement), synthetic readings, report export and project reopening. The [demo video](arm-check.mp4) was captured on 0.14.3 before the probe was added. The [usability pilot](pilot/README.md) is for actual observed sessions.
+
 ## Engineering Studio 0.14.3 arm check
 
 Run `node --test tests/arm.test.mjs` and, after building, `npm run smoke -- --arm`. Set `STUDIO_EXE` to exercise a packaged executable. The desktop test edits a material, runs a custom 8 N case, switches result fields, exports STEP and STL, reopens the studies, cancels a rerun and imports the STEP into a blank project. It checks single-solid volume and compares displacement and the first natural frequency after reimport. This tests consistency through export and import. The independent solver comparison and physical measurements are separate verification tasks.

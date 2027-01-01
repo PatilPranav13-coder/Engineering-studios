@@ -1,5 +1,6 @@
-import type { Result } from "./study.ts";
+import type { Result, Vector } from "./study.ts";
 export type MeshRun = {
+  probe?: Vector;
   size: number;
   elements: number;
   stress: number;
@@ -16,6 +17,7 @@ export function meshRun(r: Result, size: number): MeshRun {
     stress: q.stress,
     displacement: q.displacement,
     surface: q.surfaceStress,
+    ...(q.probe && { probe: q.probe.offset }),
   };
 }
 export function convergence(rows: MeshRun[]) {

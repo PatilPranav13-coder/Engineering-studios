@@ -7,10 +7,17 @@ import {
   verifyFlow,
 } from "./flow.ts";
 import { convergence, convergenceReport, type MeshRun } from "./convergence.ts";
+import {
+  probeReport,
+  verifyProbe,
+  type Observation,
+  type Sample,
+} from "./probe.ts";
 import { checkSpeedBand, rotorReport, type SpeedBand } from "./rotor.ts";
 import type { Vector } from "../dimensions.ts";
 export type { Vector };
 export type Input = {
+  probe?: Vector;
   size: number;
   refine?: number[];
   fixed: number[];
@@ -70,6 +77,7 @@ type Outcomes = {
 };
 type Face = { kind: string; center: Vector; area: number };
 export type Summary = {
+  probe?: Sample;
   dofs: number;
   loadArea: number;
   displacement: number;
@@ -96,6 +104,7 @@ export type MeshInfo = {
   quality: number;
 };
 export type Study = Input & {
+  observation?: Observation;
   id: string;
   part: string;
   name: string;
@@ -127,7 +136,7 @@ export type Result = MeshInfo &
   };
 export type Field =
   "Displacement" | "Stress" | "Strain" | "Temperature" | "Flux" | "Mode";
-export type Boundary = "Fix" | "Load" | "Inspect" | "Convection";
+export type Boundary = "Fix" | "Load" | "Inspect" | "Convection" | "Probe";
 export const studies = {
   static: "Static structural",
   thermal: "Steady thermal",
@@ -195,6 +204,7 @@ export function job(s: Study, solve = true): Job {
     young,
     poisson,
     ...(s.refine?.length && { refine: s.refine }),
+    ...(options.mode === "static" && s.probe && { probe: s.probe }),
   };
 }
 export const presets: Record<string, [number, number]> = {
@@ -263,8 +273,12 @@ export function verifyStudies(list?: Study[]) {
     )
       throw Error("Invalid structural study, material or face selection.");
     ids.add(s.id);
+    verifyProbe(s);
     const p = s.physics;
-    if (s.armSource !== undefined && (p?.mode !== "modal" || !uuid(s.armSource) || s.armSource === s.id))
+    if (
+      s.armSource !== undefined &&
+      (p?.mode !== "modal" || !uuid(s.armSource) || s.armSource === s.id)
+    )
       throw Error("Invalid source for arm vibration.");
     if (s.rotor !== undefined) {
       if (p?.mode !== "modal")
@@ -710,6 +724,7 @@ export function report(project: string, part: string, s: Study, r: Result) {
     "Reaction [N]    " + xyz(q.reaction),
     "Strain energy [N mm]    " + fmt(q.energy),
     "Relative free residual    " + fmt(q.residual),
+    ...probeReport(s, q),
     ...(q.comparison
       ? convergenceReport(q.comparison)
       : ["Mesh convergence was not checked."]),

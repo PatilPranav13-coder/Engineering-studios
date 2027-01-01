@@ -8,7 +8,12 @@ import {
   pairCurrent,
   partner,
 } from "../src/analysis/arm.ts";
-import { verifyStudies } from "../src/analysis/study.ts";
+import { job, verifyStudies } from "../src/analysis/study.ts";
+import {
+  surfacePoint,
+  comparison,
+  probeReport,
+} from "../src/analysis/probe.ts";
 const project = read(
   readFileSync("examples/Kestrel arm study.estudio", "utf8"),
 );
@@ -45,6 +50,7 @@ function simulate(j) {
   return {
     ...r,
     summary: {
+      ...(j.probe && { probe: { point: [...j.probe], offset: [0, 0, -0.25] } }),
       dofs: 900,
       sampling: "corners",
       loadArea: 1,
@@ -64,6 +70,85 @@ function simulate(j) {
     },
   };
 }
+
+test("The three static solves track one point and a measurement belongs to only one recorded run", async () => {
+  const probe = [119, 0, 5],
+    calls = [];
+  const { load, vibration } = await checkArm(
+    { ...source, probe },
+    inputs,
+    async (j) => {
+      calls.push(j);
+      return simulate(j);
+    },
+  );
+  assert.deepEqual(
+    calls.map((j) => j.probe),
+    [probe, probe, probe, undefined],
+  );
+  assert.equal(job(load, false).probe, undefined);
+  assert.equal(vibration.probe, undefined);
+  const a = (load.observation = {
+    point: probe,
+    axis: 2,
+    readings: [-0.3, 0, -0.3],
+    note: "Fixture A",
+    run: load.last.date,
+  });
+  const q = load.last.summary;
+  const c = comparison(a, q, load.last.date);
+  assert.ok(Math.abs(c.difference - 0.05) < 1e-10);
+  assert.equal(c.predicted, -0.25);
+  const doc = structuredClone(project);
+  doc.document.studies = [load, vibration];
+  const saved = read(snapshot(doc)).document.studies;
+  assert.deepEqual(saved[0].observation, a);
+  assert.deepEqual(
+    saved[0].last.summary.comparison.map((p) => p.probe[2]),
+    [-0.25, -0.25, -0.25],
+  );
+  assert.match(probeReport(load, q).join("\n"), /Fixture A/);
+  const rerun = {
+    ...load,
+    last: { ...load.last, date: "2021-10-11T12:15:00.000Z" },
+  };
+  assert.equal(comparison(a, q, rerun.last.date), undefined);
+  assert.doesNotMatch(
+    probeReport(rerun, q).join("\n"),
+    /Fixture A|Mean measured/,
+  );
+  for (const change of [
+    { point: [0, 0, 0] },
+    { axis: 3 },
+    { readings: [] },
+    { readings: [NaN] },
+    { readings: [1, 2, 3, 4] },
+    { note: "a\nb" },
+  ])
+    assert.throws(() =>
+      verifyStudies([{ ...load, observation: { ...a, ...change } }]),
+    );
+  assert.throws(() => verifyStudies([{ ...vibration, probe }]));
+  assert.throws(() => verifyStudies([{ ...load, probe: [1, 2] }]));
+  assert.throws(() => verifyStudies([{ ...load, probe: [1, 2, 3] }]));
+  const broken = JSON.parse(JSON.stringify(load));
+  broken.last.summary.comparison[2].probe[0] = 1;
+  assert.throws(() => verifyStudies([broken]));
+  await assert.rejects(
+    checkArm({ ...source, probe }, inputs, async (j) =>
+      simulate({ ...j, probe: [0, 0, 0] }),
+    ),
+    /location changed/,
+  );
+});
+test("A pick on an exaggerated shape uses original local coordinates", () => {
+  const v = [0, 0, 5, 10, 0, 5, 0, 12, 5],
+    t = [0, 1, 2];
+  const projected = new Float64Array([10, 0, 0, 110, 40, 0, 10, 100, 0]);
+  assert.deepEqual(surfacePoint(v, t, projected, 0, 35, 60), [2.5, 6, 5]);
+  assert.equal(surfacePoint(v, t, projected, 0, 90, 99), undefined);
+  assert.equal(surfacePoint(v, t, new Float64Array(9), 0, 0, 0), undefined);
+});
 
 test("Arm check uses one support, material and refinement for all four solves", async () => {
   const calls = [];

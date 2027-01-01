@@ -7,6 +7,7 @@ import { FlowView, FlowStats } from "./FlowView.tsx";
 import { fluids } from "./flow.ts";
 import { convergence } from "./convergence.ts";
 import { ArmCheck } from "./ArmCheck.tsx";
+import { ProbePanel } from "./ProbePanel.tsx";
 import {
   checkArm,
   compareMeshes,
@@ -173,7 +174,7 @@ export function StudyEditor({ project, items, selected, close, apply }: Props) {
   const solved = !!(q || r?.flow || r?.thermal || r?.spectrum);
   const [modeIndex, selectMode] = useState(0),
     [animate, play] = useState(false);
-  const tools: Boundary[] =
+  const tools: Exclude<Boundary, "Probe">[] =
     flow || heat
       ? ["Fix", "Load", "Convection", "Inspect"]
       : kind === "modal"
@@ -266,6 +267,7 @@ export function StudyEditor({ project, items, selected, close, apply }: Props) {
             id: next.id,
             name: next.name,
             last: undefined,
+            observation: undefined,
             armSource: undefined,
           }
         : next,
@@ -291,6 +293,8 @@ export function StudyEditor({ project, items, selected, close, apply }: Props) {
       !flow && k !== "flow" && kind !== "thermal" && k !== "thermal";
     patch({
       rotor: undefined,
+      probe: undefined,
+      observation: undefined,
       refine: [],
       physics: settings(k, s.material),
       ...(k === "flow" && { order: 2 as const }),
@@ -403,8 +407,19 @@ export function StudyEditor({ project, items, selected, close, apply }: Props) {
       if (stopping.current) say("Analysis cancelled.");
     }
   }
-  function pick(i: number) {
+  function setProbe(probe?: Vector) {
+    patch({ probe });
+    tool("Inspect");
+    light(-1);
+    if (panel.current) panel.current.scrollTop = 0;
+  }
+  function pick(i: number, point?: Vector) {
     if (busy || !r) return;
+    if (mode === "Probe") {
+      if (point) setProbe(point);
+      else say("Pick a point directly on the mesh.");
+      return;
+    }
     if (mode === "Inspect") {
       light(i === highlight ? -1 : i);
       return;
@@ -831,6 +846,8 @@ export function StudyEditor({ project, items, selected, close, apply }: Props) {
                     patch({
                       part: e.target.value,
                       key: "",
+                      probe: undefined,
+                      observation: undefined,
                       ...clearFaces(),
                       last: undefined,
                     });
@@ -1412,6 +1429,22 @@ export function StudyEditor({ project, items, selected, close, apply }: Props) {
                     </button>
                   </div>
                 </details>
+              )}
+              {kind === "static" && part && (
+                <ProbePanel
+                  key={JSON.stringify([s.id, s.probe, s.last?.date])}
+                  study={s}
+                  live={!!q}
+                  picking={mode === "Probe"}
+                  canPick={!!r}
+                  toggle={() => {
+                    tool(mode === "Probe" ? "Inspect" : "Probe");
+                    light(-1);
+                    say("");
+                  }}
+                  setPoint={setProbe}
+                  record={(observation) => patch({ observation }, true)}
+                />
               )}
               {results}
               <h3>Boundary conditions</h3>

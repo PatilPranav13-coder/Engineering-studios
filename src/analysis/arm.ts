@@ -45,6 +45,8 @@ export function armStudies(source: Study, inputs: ArmInputs) {
     throw Error("Choose a support, a load face and a nonzero motor force.");
   const vibration: Study = {
     ...load,
+    probe: undefined,
+    observation: undefined,
     id: crypto.randomUUID(),
     name: ("Vibration · " + load.name).slice(0, 60),
     armSource: load.id,
@@ -69,6 +71,10 @@ export async function compareMeshes(s: Study, calculate: Calculate) {
     );
     if (result.key !== s.key)
       throw Error("Geometry changed. Regenerate the mesh and review faces.");
+    if (s.probe?.some((x, i) => result.summary?.probe?.point[i] !== x))
+      throw Error(
+        "Probe location changed between meshes. Run the comparison again.",
+      );
     rows.push(meshRun(result, size));
     if (multiplier === 1 && result.summary) {
       result.summary.comparison = rows;

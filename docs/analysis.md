@@ -13,6 +13,26 @@ For temperature fields, heat flow, natural frequencies, rotor speed screening an
 7. **Export study part** writes only the active part in its original, undeformed local geometry. Use **STEP** for CAD solids or **STL** for a triangulated surface. Set the slicer to millimetres. The export excludes the surrounding assembly and the simulated displacement. Check tolerances, interfaces and process requirements separately.
 8. **Apply studies**, then save the project. Reopening shows the recorded summaries. Rerun **Arm check** to regenerate plots. It updates the paired vibration study when available. Editing its material, mesh, support or name separately detaches it so a later check leaves those changes alone.
 
+## Compare a displacement measurement
+
+Open **Displacement probe** on the right of a static study. Enter X, Y and Z in part-local mm and choose **Set point**, or preview the mesh and choose **Pick point**. Click the surface to place the amber marker. The click maps to the original part even when deformation is exaggerated. The marker can be visible through the part. Check the coordinates. A point exactly on a curved CAD face may be outside a straight-sided approximation on another mesh. Choose a common point inside the solid or on a flat face. The solver rejects an outside point.
+
+**Solve static** gives signed X, Y and Z displacement. **Check convergence** and **Run arm check** evaluate the same location at three resolutions. The solver interpolates the displacement using the full element basis, including the six additional edge nodes of a quadratic tetrahedron. The viewport colour and hover estimate use the display mesh. The probe evaluates the solution directly. Its selected component can differ from the largest nodal displacement magnitude.
+
+For the Kestrel example, set the probe to **119, 0, 5 mm**. Choose **Arm check**, aluminium, a total force of **0, 0, 8 N** and the example supports. The final target size is 4 mm. A Windows run produced these values.
+
+| Target size | Probe Z | Maximum nodal motion | Peak stress |
+| --- | --- | --- | --- |
+| 7.2 mm | 0.42166 mm | 0.43515 mm | 57.93 MPa |
+| 5.4 mm | 0.42297 mm | 0.43632 mm | 67.95 MPa |
+| 4 mm | 0.42337 mm | 0.43691 mm | 47.18 MPa |
+
+The final change in probe Z was about 0.095%. The peak stress changed by about 44%. The point result does not resolve the stress concentration. These are predictions. There are no physical measurements in this table.
+
+After solving, choose **Compare axis**. Enter one to three signed displacements relative to the unloaded part, in mm, from the same setup. Unused fields stay blank. Zero is a valid reading. Include the specimen, equipment, resolution and setup differences. **Record readings** calculates the arithmetic mean and subtracts the corresponding predicted component from it. A study stores one set. **Replace readings** overwrites that set. Use **Report** before rerunning to keep a separate copy. Rerunning marks previous readings as historical and excludes them from the new comparison. Changing study type or part clears the probe and readings.
+
+Choose **Apply studies**, then save. On reopening, the saved values are historical. The **Report** button requires a live result. Keep the original file when opening in older releases, which may not handle the probe fields.
+
 ## Try the drone arm
 
 Open **File → Drone arm study**, then **Solve static**. The sample is an [editable Kestrel X4 assembly](../examples/Kestrel%20arm%20study.estudio). The study isolates the rear right arm. Green marks a fully restrained face and orange marks the load area. Choose **Faces** to toggle these colours. Select a result to colour the solid, rotate it with the pointer and hover over a surface triangle to read its value.

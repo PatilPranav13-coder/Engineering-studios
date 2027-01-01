@@ -1,0 +1,25 @@
+DRONE ARM REVIEW
+Engineering Studio 0.14.5   /   20 minutes
+
+A teammate sent you Rear right arm.step. Use Engineering Studio to check
+this drone arm and prepare a file for a teammate who uses a slicer.
+
+Use these assumptions for the exercise.
+
+  Geometry        Millimetres
+  Material        Aluminium, E = 69,000 MPa, Poisson ratio 0.33
+  Density         2,700 kg/m³
+  Attachment      Clamp the flat end at the narrow root (local X = 0).
+  Thrust          Share a total of 8 N in local +Z across the four small
+                  cylindrical mounting holes around the motor opening.
+  Rotor           Two blades, 0 to 10,000 rpm
+  Model           Arm only, without motor mass or damping
+  Mesh            Use a final target size of 4 mm.
+
+Find the largest displacement and check whether you trust the peak stress.
+Estimate the arm’s first natural frequency. Explain what the speed range
+means for this design and what you would investigate before building it.
+
+Leave an editable project with your work and an STL of the arm alone.
+You can stop at any time. Tell the observer what you are looking for or
+what you expected to happen. Getting stuck is useful feedback.
