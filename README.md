@@ -24,6 +24,10 @@ Applied changes in each unsaved tab are copied to the local application profile.
 
 After an interruption, choose **File → Recover projects** or the recovery button at the bottom of the workspace. **Open copy** loads the most recent intact snapshot as an unsaved tab. Choose a new filename when saving. If the latest snapshot is damaged, the dialog identifies the earlier copy. Closing the dialog keeps the copies. Saving, undoing to the saved state or confirming a discard clears the associated snapshots. Copies are ordinary, unencrypted project data in the local profile.
 
+## Installer builds and updates
+
+See the [native installer guide](docs/installers.md) for Windows MSIX and macOS PKG verification, certificate requirements and release checks. From 0.14.4, **Help → Software updates** shows the available update options. Automatic downloads require a signed release installation and are off by default.
+
 ## Launch from source
 
 This repository contains source, examples and tests. Install Node.js 26, npm and uv, then run the following commands from the project directory.
@@ -39,8 +43,8 @@ On Windows, use `npm.cmd` if PowerShell blocks `npm.ps1`. After setup, `npm run 
 
 ## Local packages
 
-- **Windows x64** — Open `release/0.14.3/Engineering Studio-win32-x64/Engineering Studio.exe`. Keep the directory together. For PCs that fail to initialize a GPU, start the same executable with `--software`.
-- **macOS** — Build on the target Mac to produce a native app under `release/0.14.3`. The macOS CI job packages the app and tests from source. Development bundles are unsigned and macOS may block them. Signing and on-device checks of the bundled archives are pending.
+- **Windows x64** — Open `release/0.14.4/Engineering Studio-win32-x64/Engineering Studio.exe`. Keep the directory together. For PCs that fail to initialize a GPU, start the same executable with `--software`.
+- **macOS** — Build on the target Mac to produce a native app under `release/0.14.4`. The macOS CI job packages the app and tests from source. Development bundles are unsigned and macOS may block them. Signing and on-device checks of the bundled archives are pending.
 
 
 ## Run the drone simulation lab
@@ -99,7 +103,7 @@ Choose **File → Parametric plate array** and select **Plate array**. Click **P
 
 Start a new project. Press **S**, choose **Constrained plate**, then **Finish sketch**. Press **X**, enter a depth of 8 mm and choose **Apply extrude**. Press **B** to access the other solid tools. The [modelling guide](docs/solids.md) covers face and edge picks, adding holes and testing a model after changing its sketch.
 
-After testing the Windows package, run `& .\desktop\shortcut.ps1 -Version 0.14.3` with the corresponding version to install or update the shortcut. The script refuses to replace an unrelated shortcut.
+After testing the Windows package, run `& .\desktop\shortcut.ps1 -Version 0.14.4` with the corresponding version to install or update the shortcut. The script refuses to replace an unrelated shortcut.
 
 ## Try driving dimensions
 

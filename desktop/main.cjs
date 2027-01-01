@@ -11,7 +11,7 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { randomUUID } = require("node:crypto");
 const { pathToFileURL } = require("node:url");
-const { productName } = require("../package.json");
+const { productName, updateChannel } = require("../package.json");
 app.setName(productName);
 const software = process.argv.includes("--software");
 if (software) app.disableHardwareAcceleration();
@@ -122,6 +122,12 @@ app.whenReady().then(() => {
       ]),
     );
   else Menu.setApplicationMenu(null);
+  const updates = require("./updates.cjs").desktopUpdater(
+    require("electron"),
+    updateChannel,
+  );
+  void updates.start();
+  handle("updates", () => updates.show(win));
   handle("recovery-list", recovery.list);
   handle("recovery-read", recovery.read);
   handle("recovery-write", recovery.write);

@@ -89,6 +89,7 @@ type FileInfo = { name: string; key: string };
 declare global {
   interface Window {
     desktop: RecoveryAPI & {
+      updates: () => Promise<void>;
       open: () => Promise<(FileInfo & { text: string }) | null>;
       geometry: () => Promise<import("./exchange.ts").GeometryFile | null>;
       save: (
@@ -1183,6 +1184,7 @@ function App() {
     Help: [
       cmd("Workspace guide", () => setDialog("Workspace guide")),
       cmd("Keyboard shortcuts", () => setDialog("Keyboard shortcuts")),
+      cmd("Software updates", () => native.updates()),
       cmd("About " + productName, () => setDialog("About")),
     ],
   };

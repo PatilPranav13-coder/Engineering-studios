@@ -1,6 +1,7 @@
 // Rasterize the four polygons of the workspace mark at each native icon size.
 import { deflateSync, crc32 } from "node:zlib";
 import { writeFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 const pack = (n) => {
   const b = Buffer.alloc(4);
   b.writeUInt32BE(n);
@@ -11,7 +12,7 @@ function chunk(name, data) {
   const body = bytes([Buffer.from(name), data]);
   return bytes([pack(data.length), body, pack(crc32(body))]);
 }
-function png(n) {
+export function png(n) {
   const pixels = Buffer.alloc(n * (n * 4 + 1));
   const colors = [0, 0x77b6ff, 0x387cf2, 0x559afc, 0x142440].map((c) => [
     c >> 16,
@@ -67,37 +68,42 @@ function png(n) {
     chunk("IEND", Buffer.alloc(0)),
   ]);
 }
-const sizes = [16, 24, 32, 48, 64, 128, 256];
-const images = sizes.map(png);
-let offset = 6 + 16 * sizes.length;
-const rows = images.map((img, i) => {
-  const n = sizes[i] % 256,
-    entry = Buffer.alloc(16);
-  entry.set([n, n, 0, 0, 1, 0, 32, 0]);
-  entry.writeUInt32LE(img.length, 8);
-  entry.writeUInt32LE(offset, 12);
-  offset += img.length;
-  return entry;
-});
-writeFileSync(
-  "desktop/studio.ico",
-  bytes([Buffer.from([0, 0, 1, 0, sizes.length, 0]), ...rows, ...images]),
-);
-const mac = bytes(
-  [
-    [16, "icp4"],
-    [32, "icp5"],
-    [64, "icp6"],
-    [128, "ic07"],
-    [256, "ic08"],
-    [512, "ic09"],
-    [1024, "ic10"],
-  ].map(([n, k]) => {
-    const img = png(n);
-    return bytes([Buffer.from(k), pack(img.length + 8), img]);
-  }),
-);
-writeFileSync(
-  "desktop/studio.icns",
-  bytes([Buffer.from("icns"), pack(8 + mac.length), mac]),
-);
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
+  const sizes = [16, 24, 32, 48, 64, 128, 256];
+  const images = sizes.map(png);
+  let offset = 6 + 16 * sizes.length;
+  const rows = images.map((img, i) => {
+    const n = sizes[i] % 256,
+      entry = Buffer.alloc(16);
+    entry.set([n, n, 0, 0, 1, 0, 32, 0]);
+    entry.writeUInt32LE(img.length, 8);
+    entry.writeUInt32LE(offset, 12);
+    offset += img.length;
+    return entry;
+  });
+  writeFileSync(
+    "desktop/studio.ico",
+    bytes([Buffer.from([0, 0, 1, 0, sizes.length, 0]), ...rows, ...images]),
+  );
+  const mac = bytes(
+    [
+      [16, "icp4"],
+      [32, "icp5"],
+      [64, "icp6"],
+      [128, "ic07"],
+      [256, "ic08"],
+      [512, "ic09"],
+      [1024, "ic10"],
+    ].map(([n, k]) => {
+      const img = png(n);
+      return bytes([Buffer.from(k), pack(img.length + 8), img]);
+    }),
+  );
+  writeFileSync(
+    "desktop/studio.icns",
+    bytes([Buffer.from("icns"), pack(8 + mac.length), mac]),
+  );
+}
