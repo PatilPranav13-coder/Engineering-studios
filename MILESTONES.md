@@ -8,6 +8,8 @@ Version 0.14.8 reports the two refinement changes separately for displacement, g
 
 Version 0.14.9 adds a graphics settings dialog, a live switch between WebGL 2 and software, and temporary software rendering after a workspace restart.
 
+Version 0.14.10 compares natural frequencies over three meshes, flags changes at the speed limits, and saves the frequency comparison with the vibration study. The check compares frequency ranks and does not track mode shapes.
+
 | Phase | Implemented | Verification and limits |
 | --- | --- | --- |
 | 0 · Engineering foundation | Local Git repository, typed document and worker contracts, OCCT integration, automated tests and CI definition | Analytic volumes, through-cut, union, fillet, invalid geometry, transformations and STEP round trip tested. [Hosted checks](https://github.com/PatilPranav13-coder/Engineering-studios/actions) include numerical benchmarks, packaging and desktop tests. |

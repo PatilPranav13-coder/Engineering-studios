@@ -1,5 +1,18 @@
 # Desktop verification
 
+## Engineering Studio 0.14.10 frequency comparison
+
+Run `npm run test:physics` to compare the two lowest beam frequencies with analytical references at each of three mesh sizes. Run `node --test tests/arm.test.mjs` for speed limits, mesh growth, invalid results and interruption at each solve. After building, `npm run smoke -- --arm` checks the numerical [Kestrel case](analysis.md#check-the-speed-range), narrows and restores the speed range, and compares exported frequencies with the saved and reopened study.
+
+In the packaged Windows check for the 100 × 10 × 5 mm cantilever, the first two bending frequencies were within 0.65% of the beam references on all three meshes. This is a numerical benchmark of an idealised beam. The mesh-change percentages in the app compare successive finite element solutions.
+
+| Target | Elements | Weak axis (Hz) | Strong axis (Hz) |
+| --- | ---: | ---: | ---: |
+| 7.2 mm | 283 | 408.467 | 812.792 |
+| 5.4 mm | 381 | 408.415 | 812.751 |
+| 4 mm | 658 | 408.399 | 812.701 |
+| Beam reference | — | 408.995 | 817.990 |
+
 ## Engineering Studio 0.14.9 graphics and recovery
 
 After building, run `node tests/graphics.mjs`. With WebGL 2 available the test drops a live context using the browser extension, checks the camera and zoom in SVG, denies a retry, then restores WebGL. The test also checks editing in software, saving and reopening, the remembered preference and forced software mode. [View the recovery dialog](graphics.png).

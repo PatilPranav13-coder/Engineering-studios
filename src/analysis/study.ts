@@ -6,6 +6,11 @@ import {
   flowReport,
   verifyFlow,
 } from "./flow.ts";
+import {
+  frequencyReport,
+  frequencyReview,
+  type FrequencyRun,
+} from "./frequencies.ts";
 import { convergence, convergenceReport, type MeshRun } from "./convergence.ts";
 import {
   probeReport,
@@ -62,6 +67,7 @@ type ThermalResult = {
   residual: number;
 };
 type Spectrum = {
+  comparison?: FrequencyRun[];
   kind: Dynamics["mode"];
   dofs: number;
   values: number[];
@@ -384,6 +390,20 @@ export function verifyStudies(list?: Study[]) {
               !num(b.residual, 0, 1e-5)))
         )
           throw Error("Invalid mode results.");
+        if (m.comparison !== undefined) {
+          frequencyReview(m.comparison);
+          const final = m.comparison[2];
+          if (
+            p.mode !== "modal" ||
+            final.size !== s.size ||
+            final.elements !== r.elements ||
+            final.values.length !== m.values.length ||
+            final.values.some((v, i) => v !== m.values[i])
+          )
+            throw Error(
+              "Vibration mesh comparison disagrees with the stored result.",
+            );
+        }
         continue;
       }
       if (
@@ -580,7 +600,11 @@ function physicsReport(project: string, part: string, s: Study, r: Result) {
       "E [MPa]    " + s.young + "    Poisson ratio    " + s.poisson,
       "Fixed faces    " + faceList(s.fixed),
     );
-    if (p.mode === "modal") lines.push("Density [kg/m³]    " + p.density);
+    if (p.mode === "modal")
+      lines.push(
+        "Density [kg/m³]    " + p.density,
+        "Half-size refinement faces    " + faceList(s.refine ?? []),
+      );
     else
       lines.push(
         "Reference load [N]    " +
@@ -622,6 +646,12 @@ function physicsReport(project: string, part: string, s: Study, r: Result) {
         xyz(r.faces[i].center) +
         "  area [mm²] " +
         fmt(r.faces[i].area),
+    );
+  if (m?.kind === "modal")
+    results.push(
+      ...(m.comparison
+        ? frequencyReport(m.comparison, s.rotor)
+        : ["Vibration mesh changes were not checked."]),
     );
   if (s.rotor && m) results.push(...rotorReport(m.values, s.rotor));
   lines.push(

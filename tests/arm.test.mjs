@@ -10,6 +10,10 @@ import {
 } from "../src/analysis/arm.ts";
 import { job, verifyStudies } from "../src/analysis/study.ts";
 import {
+  frequencyReview,
+  frequencyReport,
+} from "../src/analysis/frequencies.ts";
+import {
   surfacePoint,
   comparison,
   probeReport,
@@ -84,7 +88,7 @@ test("The three static solves track one point and a measurement belongs to only 
   );
   assert.deepEqual(
     calls.map((j) => j.probe),
-    [probe, probe, probe, undefined],
+    [probe, probe, probe, undefined, undefined, undefined],
   );
   assert.equal(job(load, false).probe, undefined);
   assert.equal(vibration.probe, undefined);
@@ -102,6 +106,10 @@ test("The three static solves track one point and a measurement belongs to only 
   const doc = structuredClone(project);
   doc.document.studies = [load, vibration];
   const saved = read(snapshot(doc)).document.studies;
+  assert.deepEqual(
+    saved[1].last.spectrum.comparison,
+    vibration.last.spectrum.comparison,
+  );
   assert.deepEqual(saved[0].observation, a);
   assert.deepEqual(
     saved[0].last.summary.comparison.map((p) => p.probe[2]),
@@ -150,7 +158,7 @@ test("A pick on an exaggerated shape uses original local coordinates", () => {
   assert.equal(surfacePoint(v, t, new Float64Array(9), 0, 0, 0), undefined);
 });
 
-test("Arm check uses one support, material and refinement for all four solves", async () => {
+test("Arm check uses one support, material and refinement for all six solves", async () => {
   const calls = [];
   const pair = await checkArm(source, inputs, async (j) => {
     calls.push(j);
@@ -162,6 +170,8 @@ test("Arm check uses one support, material and refinement for all four solves", 
       ["static", 7.2],
       ["static", 5.4],
       ["static", 4],
+      ["modal", 7.2],
+      ["modal", 5.4],
       ["modal", 4],
     ],
   );
@@ -221,7 +231,7 @@ test("Arm check rejects missing selections, unsupported inputs and impossible sp
 });
 test("Interrupted or mismatched solves leave the source intact", async () => {
   const before = structuredClone(source);
-  for (const n of [1, 2, 3, 4]) {
+  for (const n of [1, 2, 3, 4, 5, 6]) {
     let i = 0;
     await assert.rejects(
       checkArm(source, inputs, async (j) => {
@@ -240,4 +250,71 @@ test("Interrupted or mismatched solves leave the source intact", async () => {
     );
   }
   assert.deepEqual(source, before);
+});
+
+const runs = () => [
+  { size: 7.2, elements: 100, values: [100, 202] },
+  { size: 5.4, elements: 110, values: [101, 199] },
+  { size: 4, elements: 121, values: [100, 200] },
+];
+test("A speed crossing can move outside the range even below the frequency change limit", () => {
+  const rows = runs(),
+    band = { blades: 2, low: 3000, high: 6000 };
+  const check = frequencyReview(rows, band);
+  assert.ok(check.checks.every((c) => c.ok));
+  // The two orders swap their sorted positions on mesh 2. The boundary is inclusive.
+  assert.equal(check.edges.length, 2);
+  assert.deepEqual(
+    check.edges.find((e) => e.mode === 1),
+    { mode: 1, order: 1, speeds: [6000, 6060, 6000] },
+  );
+  assert.deepEqual(
+    check.edges.find((e) => e.mode === 2),
+    { mode: 2, order: 2, speeds: [6060, 5970, 6000] },
+  );
+  assert.equal(frequencyReview(rows, { ...band, high: 6060 }).edges.length, 0);
+  assert.equal(frequencyReview(rows, { ...band, blades: 1 }).edges.length, 1);
+  assert.equal(frequencyReview(rows).edges.length, 0);
+  assert.match(
+    frequencyReport(rows, band).join("\n"),
+    /crossing speeds by mesh .*6000 +6060 +6000/,
+  );
+});
+test("Mesh checks distinguish insufficient growth, a drifting frequency and a stable rank", () => {
+  const rows = runs();
+  rows[0].values[0] = 103.02;
+  rows[0].values[1] = 208;
+  const c = frequencyReview(rows);
+  assert.deepEqual(
+    c.checks.map((v) => v.status),
+    ["Within 2%", "Above 2%"],
+  );
+  rows[1].elements = 109;
+  assert.ok(
+    frequencyReview(rows).checks.every(
+      (v) => v.status === "Inconclusive" && !v.ok,
+    ),
+  );
+});
+test("Reopening rejects mismatches, unsorted frequencies and incomplete vibration checks, while older records still open", async () => {
+  const { vibration } = await checkArm(source, inputs, async (j) =>
+    simulate(j),
+  );
+  for (const corrupt of [
+    (rows) => rows.pop(),
+    (rows) => rows[0].values.reverse(),
+    (rows) => rows[1].values.pop(),
+    (rows) => (rows[1].values[1] = Infinity),
+    (rows) => (rows[0].values[0] = 0),
+    (rows) => rows[2].values[0]++,
+    (rows) => rows[2].elements++,
+    (rows) => (rows[1].size = 6),
+    (rows) => (rows[0].elements = -1),
+  ]) {
+    const copy = structuredClone(vibration);
+    corrupt(copy.last.spectrum.comparison);
+    assert.throws(() => verifyStudies([copy]), /vibration mesh/i);
+  }
+  delete vibration.last.spectrum.comparison;
+  assert.doesNotThrow(() => verifyStudies([vibration]));
 });

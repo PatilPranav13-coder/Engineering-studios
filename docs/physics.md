@@ -29,6 +29,8 @@ Choose **Modal vibration**. Select firmly attached faces with **Fix**. Set Young
 
 The arm example uses 69,000 MPa, 0.33 and 2,700 kg/m³. Its first three isolated frequencies are approximately 174.71, 390.35 and 1,222.02 Hz. Adding real hardware changes the mass, stiffness and restraints.
 
+**Check convergence** compares frequency ranks on three meshes, with optional local face refinement. Use the [frequency and speed guide](analysis.md#check-the-speed-range) to check crossings near the limits. The separate arm-check example uses a different arm geometry from the lab example above. Compare the CAD volumes of 9,583.8 and 10,734 mm³ in the two reports before comparing their frequencies.
+
 ### Compare with rotor speed
 
 Choose **Add speed sweep**. Check the blade count, taken initially from the first visible propeller if available, and enter the minimum and maximum RPM. The chart shows the solved frequencies as horizontal lines. The shaft line is RPM / 60 and the blade-pass line is blade count × RPM / 60, consistent with the [NASA blade-pass definition](https://ntrs.nasa.gov/api/citations/20080045533/downloads/20080045533.pdf#page=15). Select a crossing to view its mode.

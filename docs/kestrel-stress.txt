@@ -1,6 +1,6 @@
 ENGINEERING STUDIO  /  LINEAR STATIC STUDY
 Kestrel · X4  /  Rear right arm  /  Motor arm · 8 N
-2027-01-01T16:24:07.223Z
+2027-01-01T17:17:00.074Z
 
 MODEL AND INPUTS
 Local axes, mm, N, MPa. One connected solid. Small strain, homogeneous isotropic elasticity.

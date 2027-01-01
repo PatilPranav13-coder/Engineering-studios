@@ -1,12 +1,13 @@
 ENGINEERING STUDIO  /  MODAL VIBRATION
 Kestrel · X4  /  Rear right arm  /  Vibration · Motor arm · 8 N
-2027-01-01T16:24:07.227Z
+2027-01-01T17:17:00.074Z
 
 MODEL AND INPUTS
 One connected solid, part-local axes in mm. Aluminium
 E [MPa]    69000    Poisson ratio    0.33
 Fixed faces    F8
 Density [kg/m³]    2700
+Half-size refinement faces    None
 F8  Plane  centre [mm] 0, 0, 2.5  area [mm²] 25.2
 
 MESH AND SOLVER
@@ -22,6 +23,17 @@ Shapes are normalised by peak nodal magnitude. Locations are in part-local mm.
 Mode 1    220.8325 Hz    relative residual 1.4658e-8    peak at 121.72, 0, 5
 Mode 2    478.3658 Hz    relative residual 3.5717e-9    peak at 121.72, 0, 5
 Mode 3    1570.424 Hz    relative residual 2.1753e-9    peak at 121.72, 0, 0
+
+VIBRATION MESH CHANGES
+Target [mm]    Elements    Frequencies in ascending order [Hz]
+7.2    1667    221.72671    485.68898    1575.8116
+5.4    2137    220.96242    482.85418    1571.9401
+4    3267    220.83246    478.36585    1570.4245
+Each step needs at least 10% more elements and at most 2% change relative to the finer frequency.
+Mode 1    Within 2%    1 to 2    0.35%    2 to 3    0.06%
+Mode 2    Within 2%    1 to 2    0.59%    2 to 3    0.94%
+Mode 3    Within 2%    1 to 2    0.25%    2 to 3    0.1%
+Compared by frequency rank. Nearby modes can swap shapes. Inspect the shapes before interpreting a crossing.
 
 ROTATIONAL SPEED SCREEN
 2 blades, 0 to 10000 rpm. Fixed natural frequencies. No spin stiffening, attached mass or damping.

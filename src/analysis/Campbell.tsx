@@ -110,7 +110,7 @@ export function Campbell({
       <p>
         {points.length
           ? "Frequency crossings only."
-          : "No crossings in this interval."}{" "}
+          : "No crossings on this mesh in this interval."}{" "}
         Fixed modes, no mounted mass, response amplitude or safety prediction.
       </p>
     </div>

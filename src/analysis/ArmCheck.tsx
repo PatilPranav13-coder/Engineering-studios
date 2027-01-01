@@ -327,8 +327,8 @@ export function ArmCheck({
             </section>
           </div>
           <p className="arm-note">
-            Runs three static meshes and three vibration modes. Updates this
-            static study and{" "}
+            Checks stress and three vibration modes on each of three meshes.
+            Updates this static study and{" "}
             {band ? "its paired vibration study" : "adds a vibration study"}{" "}
             after all solves finish.
           </p>

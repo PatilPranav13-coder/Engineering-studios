@@ -25,7 +25,7 @@ The picker looks for one rectangular group of four equal cylindrical bore walls 
 2. Select **Arm check**. On a new part, use **Set up faces**, then select the clamped faces with **Fix** and the motor mounting faces with **Load**. Return to **Arm check**. Inspect saved selections before reusing them on changed geometry.
 3. Choose a preset or enter measured Young's modulus, Poisson ratio and density. To reuse these values, name the material and choose **Save locally**. The local profile holds up to 60 custom entries. Select a saved entry and open **Manage local material** to remove it. Project files carry the numerical values, independent of the local library. The analysis material does not change the mass assigned to the assembly.
 4. Review all three components of the **total** motor force in part-local coordinates. The Kestrel sample applies +10 N along local Z over four bore walls. A fresh generic study starts with −10 N along local Z. Check the sign, force, blade count and operating range for your own design.
-5. **Run arm check** performs three static solves with quadratic elements and a modal solve at the target size. Both share geometry, supports, elastic properties and any local refinement. The modal study omits motor force, motor mass and damping. The speed sweep flags frequency intersections. A crossing alone predicts neither amplitude nor a safe speed. Cancellation or failure leaves the prior studies intact.
+5. **Run arm check** runs a static and a modal calculation at each of three mesh sizes with quadratic elements. Both share geometry, supports, elastic properties and any local refinement. The modal study omits motor force, motor mass and damping. The speed sweep flags frequency intersections. A crossing alone predicts neither amplitude nor a safe speed. Cancellation or failure leaves the prior studies intact.
 6. Use **View vibration** and **View stress** to inspect the live results. Check convergence and the individual reports. The bundled case has a mesh-sensitive stress peak at the clamp. Its displacement changes much less. Peak stress remains unreliable for sizing.
 7. **Export study part** writes only the active part in its original, undeformed local geometry. Use **STEP** for CAD solids or **STL** for a triangulated surface. Set the slicer to millimetres. The export excludes the surrounding assembly and the simulated displacement. Check tolerances, interfaces and process requirements separately.
 8. **Apply studies**, then save the project. Reopening shows the recorded summaries. Rerun **Arm check** to regenerate plots. It updates the paired vibration study when available. Editing its material, mesh, support or name separately detaches it so a later check leaves those changes alone.
@@ -39,7 +39,27 @@ After **Check convergence** or **Run arm check**, the results show two columns. 
 - **Inconclusive** appears when either mesh step adds less than 10% more elements or a relative change cannot be evaluated. Check the element counts and refine the part.
 - **Compare axis** checks each signed displacement component at a probe against the 2% limit independently of maximum displacement. **Direction changed** flags opposite signs. A zero finer component has no meaningful relative comparison. The panel displays the absolute change in mm even when the percentage is unavailable. Compare small changes against the resolution of your measurement.
 
-These limits are numerical checks. They do not certify strength, validate a physical test or check convergence of vibration frequencies. **Report** includes the individual checks and all three probe axes. Reopened projects use the stored mesh values and show these checks as historical until you solve again.
+These limits are numerical checks. They do not certify strength or validate a physical test. **Report** includes the individual checks and all three probe axes. Reopened projects use the stored mesh values and show these checks as historical until you solve again.
+
+## Check the speed range
+
+Choose **View vibration** after an arm check. For a standalone **Modal vibration** study choose **Check convergence**. The ordinary **Solve modal** button uses a single mesh. In the results, expand **Frequencies by mesh** to see all three sets of frequencies and the element counts.
+
+The table compares frequencies in ascending order. **Within 2%** means both changes relative to the finer result were at most 2%, with at least 10% more elements each time. This is a screening rule. Two nearby frequencies can exchange mode shapes. Inspect the shapes and review the constraints before relying on a frequency.
+
+The speed chart uses the final mesh. The warning also checks shaft and blade-pass crossings on the two coarser meshes. If a crossing moves across the lower or upper rpm limit, review the speed range and refine the mesh. A crossing exactly at a limit counts as inside. Editing the range or blade count updates this check immediately.
+
+For example, set two blades and an upper limit of 6,640 rpm on the [8 N Kestrel case](kestrel-vibration.txt). On Windows the predicted first blade-pass crossing fell outside the selected range on the coarse mesh and inside on the other two.
+
+| Target | First frequency | Blade-pass crossing |
+| --- | ---: | ---: |
+| 7.2 mm | 221.73 Hz | 6,651.8 rpm |
+| 5.4 mm | 220.96 Hz | 6,628.9 rpm |
+| 4 mm | 220.83 Hz | 6,625.0 rpm |
+
+![The Kestrel speed warning with an upper limit between the coarse and fine predictions](arm-frequencies.png)
+
+The saved example uses 0 to 10,000 rpm. All three crossings fall inside that wider interval. The calculation omits the motor mass, frame compliance and damping. A small change in frequency does not establish a safe operating speed or resolve the stress peak at the clamp.
 
 ## Compare a displacement measurement
 

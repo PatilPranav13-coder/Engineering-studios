@@ -1,6 +1,8 @@
 import { startKernel } from "../src/kernel.ts";
 import { buildPart } from "../src/modelling.ts";
 import { solid } from "../src/model.ts";
+import { initial } from "../src/analysis/study.ts";
+import { compareFrequencies } from "../src/analysis/arm.ts";
 import { makeCompound } from "replicad";
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
@@ -71,13 +73,33 @@ const spec = {
   count: 3,
   force: [-100, 0, 0],
 };
-const modes = await task({ ...spec, mode: "modal", loaded: [] });
+const modes = await compareFrequencies(
+  {
+    ...initial(block.id),
+    ...config,
+    material: "Custom",
+    young: spec.young,
+    poisson: spec.poisson,
+    force: [0, 0, 0],
+    loaded: [],
+    physics: { mode: "modal", density: spec.density, count: spec.count },
+  },
+  task,
+);
 const inert = (10 * 5 ** 3) / 12;
 const fundamental =
   ((1.875104068711961 / 100) ** 2 / (2 * Math.PI)) *
   Math.sqrt((spec.young * inert) / (spec.density * 1e-12 * 50));
-near(modes.spectrum.values[0], fundamental, 0.03);
-near(modes.spectrum.values[1], fundamental * 2, 0.04);
+const rows = modes.spectrum.comparison;
+assert.deepEqual(
+  rows.map((r) => r.size),
+  [7.2, 5.4, 4],
+);
+for (const r of rows) {
+  near(r.values[0], fundamental, 0.03);
+  near(r.values[1], fundamental * 2, 0.04);
+}
+console.log("PASS cantilever frequency comparison", JSON.stringify(rows));
 assert.ok(modes.vectors.every((v) => v.length === modes.vertices.length));
 const heavy = await task({
   ...spec,

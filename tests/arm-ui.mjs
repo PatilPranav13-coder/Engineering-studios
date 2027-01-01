@@ -85,6 +85,40 @@ export async function armTest({
   assert.equal(await field("Analysis type").inputValue(), "modal");
   assert.equal(await editor.locator(".fea-stat").count(), 3);
   assert.equal(await field("Rotor blades").inputValue(), "2");
+  const modalReview = editor.locator(".frequency-review");
+  assert.equal(await modalReview.locator("tbody tr").count(), 3);
+  await modalReview.getByText("Frequencies by mesh").click();
+  await modalReview.getByText(/7.2 mm ·/).waitFor();
+  await click("Report");
+  await editor
+    .locator(".fea-msg")
+    .filter({ hasText: "checked-arm.txt" })
+    .waitFor();
+  const modalReport = await readFile(file + ".txt", "utf8");
+  assert.match(modalReport, /VIBRATION MESH CHANGES/);
+  assert.match(modalReport, /Mode 1 +Within 2%/);
+  const frequencies = modalReport
+    .split("VIBRATION MESH CHANGES")[1]
+    .trim()
+    .split("\n")
+    .slice(1, 4)
+    .map((line) => line.trim().split(/\s+/).map(Number));
+  assert.deepEqual(
+    frequencies.map((row) => row[0]),
+    [7.2, 5.4, 4],
+  );
+  const speeds = frequencies.map((row) => row[2] * 30);
+  const limit = (Math.min(...speeds) + Math.max(...speeds)) / 2;
+  await field("Maximum rpm").fill(String(limit));
+  await field("Maximum rpm").press("Enter");
+  await pair.getByText("Check the speed range").waitFor();
+  await modalReview.getByText(/A crossing moves across/).waitFor();
+  await modalReview.getByText("Frequencies by mesh").click();
+  await modalReview.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await page.screenshot({ path: dir + "/arm-frequencies.png" });
+  await field("Maximum rpm").fill("10000");
+  await field("Maximum rpm").press("Enter");
+  await pair.getByText("Check the speed range").waitFor({ state: "detached" });
   await click("View stress");
   assert.equal(await editor.locator(".fea-stat").first().innerText(), peak);
   await field("Probe axis").selectOption("1");
@@ -175,11 +209,30 @@ export async function armTest({
   assert.equal(b.rotor.high, 10000);
   assert.equal(b.armSource, a.id);
   assert.ok(Math.abs(b.last.spectrum.values[0] - 220.83) < 1);
+  assert.deepEqual(
+    b.last.spectrum.comparison.map((row) => [
+      row.size,
+      row.elements,
+      ...row.values.map((v) => Number(v.toPrecision(8))),
+    ]),
+    frequencies,
+  );
+  console.log(
+    "PASS three modal meshes, crossing limit, vibration report and save",
+    JSON.stringify(frequencies),
+  );
   await shortcut("w");
   await wait();
   await shortcut("o");
   await wait();
   await page.keyboard.press("F6");
+  await field("Study").selectOption("1");
+  await editor
+    .locator(".fea-record .frequency-review")
+    .getByText("Within 2%")
+    .first()
+    .waitFor();
+  await field("Study").selectOption("0");
   await probe.getByText(/Mean 0.45 mm/).waitFor();
   await probe.getByText(/Historical values/).waitFor();
   await probe.getByText("Probe Z · Within 2%").waitFor();

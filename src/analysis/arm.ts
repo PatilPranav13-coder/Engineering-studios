@@ -1,4 +1,5 @@
-import { meshRun, type MeshRun } from "./convergence.ts";
+import type { FrequencyRun } from "./frequencies.ts";
+import { meshRun, refinementFactors, type MeshRun } from "./convergence.ts";
 import {
   job,
   readyForSolve,
@@ -63,7 +64,7 @@ export type Calculate = (request: Job, label: string) => Promise<Result>;
 export async function compareMeshes(s: Study, calculate: Calculate) {
   if (s.physics) throw Error("Select static analysis to compare meshes.");
   const rows: MeshRun[] = [];
-  for (const multiplier of [1.8, 1.35, 1]) {
+  for (const multiplier of refinementFactors) {
     const size = s.size * multiplier;
     const result = await calculate(
       job({ ...s, size }),
@@ -84,7 +85,33 @@ export async function compareMeshes(s: Study, calculate: Calculate) {
   throw Error("No static result to compare.");
 }
 
-// Keep the editor unchanged until all four solves and both records validate.
+export async function compareFrequencies(s: Study, calculate: Calculate) {
+  if (s.physics?.mode !== "modal") throw Error("Choose a vibration study.");
+  const rows: FrequencyRun[] = [];
+  for (const multiplier of refinementFactors) {
+    const size = s.size * multiplier;
+    const result = await calculate(
+      job({ ...s, size }),
+      "Vibration " + (rows.length + 1) + "/3 · ",
+    );
+    if (result.key !== s.key || result.spectrum?.kind !== "modal")
+      throw Error(
+        "Vibration results do not match this part. Regenerate the mesh.",
+      );
+    const { spectrum } = result;
+    rows.push({
+      size,
+      elements: result.elements,
+      values: [...spectrum.values],
+    });
+    if (multiplier === 1) spectrum.comparison = rows;
+    verifyStudies([{ ...s, size, last: recorded(result) }]);
+    if (multiplier === 1) return result;
+  }
+  throw Error("No vibration result to compare.");
+}
+
+// Keep the editor unchanged until all six solves and both records validate.
 export async function checkArm(
   source: Study,
   inputs: ArmInputs,
@@ -92,11 +119,7 @@ export async function checkArm(
 ): Promise<ArmPair> {
   const { load, vibration } = armStudies(source, inputs);
   const stress = await compareMeshes(load, calculate);
-  const modes = await calculate(job(vibration), "Vibration · ");
-  if (modes.key !== stress.key || modes.spectrum?.kind !== "modal")
-    throw Error(
-      "Vibration results do not match this part. Regenerate the mesh.",
-    );
+  const modes = await compareFrequencies(vibration, calculate);
   load.last = recorded(stress);
   vibration.last = recorded(modes);
   verifyStudies([load, vibration]);

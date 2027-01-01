@@ -1,4 +1,7 @@
 import type { Result, Vector } from "./study.ts";
+export const refinementFactors = [1.8, 1.35, 1] as const;
+export const relativeChange = (x: number, y: number) =>
+  x === y ? 0 : ratio(Math.abs(x - y), y);
 export type MeshRun = {
   probe?: Vector;
   size: number;
@@ -40,8 +43,7 @@ export function convergence(rows: MeshRun[]) {
     )
   )
     throw Error("Invalid mesh comparison.");
-  const diff = (x: number, y: number) =>
-    x === y ? 0 : ratio(Math.abs(x - y), y);
+  const diff = relativeChange;
   const steps = rows.slice(1).map((p, i) => ({
     stress: diff(rows[i].stress, p.stress),
     surface: diff(rows[i].surface, p.surface),

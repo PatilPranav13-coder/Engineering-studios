@@ -31,7 +31,7 @@ If you cannot reach the settings, start the app with `--software` to disable Ele
 
 ![Previewing four motor holes on an imported STEP arm](docs/arm-mount.png)
 
-Open **File → Drone arm study → Arm check**. Confirm the material, motor force and speed range. **Run arm check** compares three meshes and solves the first three vibration modes on the same arm. Switch between **View vibration** and **View stress** without solving again. Choose **Export study part** to save the arm alone as STEP or STL. The sample's peak stress changes substantially with the mesh. Review the [workflow and limits](docs/analysis.md) before interpreting the results.
+Open **File → Drone arm study → Arm check**. Confirm the material, motor force and speed range. **Run arm check** compares stress, displacement and the first three natural frequencies on three meshes. Switch between **View vibration** and **View stress** without solving again. Choose **Export study part** to save the arm alone as STEP or STL. The sample's peak stress changes substantially with the mesh. Review the [workflow and limits](docs/analysis.md) before interpreting the results.
 
 [Watch the Kestrel arm check](docs/arm-check.mp4) · [Run the usability pilot](docs/pilot/README.md) · [Contributing](CONTRIBUTING.md)
 
@@ -42,6 +42,10 @@ From version 0.14.5, open **Displacement probe** in the right panel of a static 
 Version 0.14.8 shows how much each result changed on the first and second mesh refinements. Displacement, peak stress and surface stress each have a separate check. Use **Compare axis** to inspect signed motion at a probe. The [mesh guide](docs/analysis.md#read-the-mesh-changes) explains how to interpret a limit, a direction change or an unavailable percentage.
 
 [Download the 8 N example project](examples/Kestrel%20X4%20-%20probe.estudio) · [Read the 8 N stress report](docs/kestrel-stress.txt) · [See the 10 N guided example](docs/mesh-changes.png)
+
+### Check the motor speed range
+
+In **View vibration**, open **Frequencies by mesh** to see how much the predictions move. Engineering Studio 0.14.10 flags a crossing that shifts across either end of the selected speed range, even when each frequency change is small. [See the Kestrel example](docs/analysis.md#check-the-speed-range) or [read the vibration report](docs/kestrel-vibration.txt).
 
 ## Static stress update
 
@@ -74,8 +78,8 @@ On Windows, use `npm.cmd` if PowerShell blocks `npm.ps1`. After setup, `npm run 
 
 ## Local packages
 
-- **Windows x64** — Open `release/0.14.9/Engineering Studio-win32-x64/Engineering Studio.exe`. Keep the directory together. For PCs that fail to initialize a GPU, start the same executable with `--software`.
-- **macOS** — Build on the target Mac to produce a native app under `release/0.14.9`. The macOS CI job extracts its ZIP and uses the restored app for desktop tests. Development bundles are unsigned and macOS may block them. Signing, notarization and installation tests on end-user devices are pending.
+- **Windows x64** — Open `release/0.14.10/Engineering Studio-win32-x64/Engineering Studio.exe`. Keep the directory together. For PCs that fail to initialize a GPU, start the same executable with `--software`.
+- **macOS** — Build on the target Mac to produce a native app under `release/0.14.10`. The macOS CI job extracts its ZIP and uses the restored app for desktop tests. Development bundles are unsigned and macOS may block them. Signing, notarization and installation tests on end-user devices are pending.
 
 
 ## Run the drone simulation lab

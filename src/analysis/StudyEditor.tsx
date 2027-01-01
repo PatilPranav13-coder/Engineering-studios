@@ -8,12 +8,14 @@ import { Campbell } from "./Campbell.tsx";
 import { FlowView, FlowStats } from "./FlowView.tsx";
 import { fluids } from "./flow.ts";
 import { convergence } from "./convergence.ts";
-import { MeshReview } from "./MeshReview.tsx";
+import { frequencyReview } from "./frequencies.ts";
+import { MeshReview, FrequencyReview } from "./MeshReview.tsx";
 import { ArmCheck } from "./ArmCheck.tsx";
 import { ProbePanel } from "./ProbePanel.tsx";
 import {
   checkArm,
   compareMeshes,
+  compareFrequencies,
   pairCurrent,
   partner,
   type Calculate,
@@ -182,6 +184,13 @@ export function StudyEditor({
   const pairWarning = paired?.stress.summary?.comparison
     ? convergence(paired.stress.summary.comparison).warning
     : "";
+  const modalRows = paired?.modes.spectrum?.comparison;
+  const modalChecks = modalRows
+    ? frequencyReview(
+        modalRows,
+        all.find((item) => item.id === paired?.vibration.id)?.rotor,
+      )
+    : undefined;
   const flow = s?.physics?.mode === "flow" ? s.physics : undefined;
   const heat = s?.physics?.mode === "thermal" ? s.physics : undefined;
   const modes =
@@ -397,7 +406,10 @@ export function StudyEditor({
         result = completed.stress;
       } else {
         result = compare
-          ? await compareMeshes(s, calculate)
+          ? await (kind === "modal" ? compareFrequencies : compareMeshes)(
+              s,
+              calculate,
+            )
           : await calculate(job(s, solve), "");
         if (stopping.current) return;
         stale = !!s.key && result.key !== s.key;
@@ -592,6 +604,13 @@ export function StudyEditor({
       <p>Normalised shape at slow display speed. Amplitude is illustrative.</p>
       {kind === "modal" && (
         <>
+          {spectrum.comparison ? (
+            <FrequencyReview rows={spectrum.comparison} band={s.rotor} />
+          ) : (
+            <p className="fea-warn">
+              One mesh only. Choose Check convergence to compare frequencies.
+            </p>
+          )}
           <button
             className="fea-wide"
             onClick={() =>
@@ -1052,7 +1071,7 @@ export function StudyEditor({
                 <I.Boxes />
                 Generate mesh
               </button>
-              {kind === "static" && (
+              {(kind === "static" || kind === "modal") && (
                 <>
                   <h3>Local refinement</h3>
                   <p>
@@ -1108,8 +1127,9 @@ export function StudyEditor({
                     Check convergence
                   </button>
                   <p>
-                    Runs three static solves, ending at the selected size.
-                    Compares stress and displacement.
+                    {kind === "modal"
+                      ? "Compares frequencies on three meshes, ending at the selected size."
+                      : "Runs three static solves, ending at the selected size. Compares stress and displacement."}
                   </p>
                 </>
               )}
@@ -1269,6 +1289,15 @@ export function StudyEditor({
                   {s.last.summary?.comparison && (
                     <MeshReview rows={s.last.summary.comparison} saved />
                   )}
+                  {s.last.spectrum?.kind === "modal" &&
+                    (s.last.spectrum.comparison ? (
+                      <FrequencyReview
+                        rows={s.last.spectrum.comparison}
+                        band={s.rotor}
+                      />
+                    ) : (
+                      <p>Vibration mesh changes were not checked.</p>
+                    ))}
                   <p>
                     Historical values. Solve to check this model and settings.
                   </p>
@@ -1368,9 +1397,17 @@ export function StudyEditor({
                 Peak {fmt(paired.stress.summary!.displacement)} mm · Mode 1{" "}
                 {fmt(paired.modes.spectrum!.values[0])} Hz
               </strong>
-              {pairWarning && (
-                <span className="arm-warning">{pairWarning}</span>
-              )}
+              {pairWarning ||
+              modalChecks?.warning ||
+              modalChecks?.edges.length ? (
+                <span className="arm-warning">
+                  {pairWarning && <div>{pairWarning}</div>}
+                  {modalChecks?.warning && <div>{modalChecks.warning}</div>}
+                  {!!modalChecks?.edges.length && (
+                    <div>Check the speed range</div>
+                  )}
+                </span>
+              ) : null}
               <button
                 disabled={!!busy}
                 onClick={() => selectStudy(all.indexOf(other))}
