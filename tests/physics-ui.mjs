@@ -67,17 +67,20 @@ export async function physicsTest({
   await report("Net heat imbalance");
   console.log("PASS temperature and flux, boundary reassignment, report");
   for (const [i, name, expected, title] of [
-    [1, "modal", /174\.7/, "Natural".toUpperCase()],
-    [2, "buckling", /15\.18/, "LINEAR BUCKLING"],
+    [1, "modal", 174.71, "NATURAL"],
+    [2, "buckling", 15.1823, "LINEAR BUCKLING"],
   ]) {
     await field("Study").selectOption(String(i));
     assert.equal(await field("Analysis type").inputValue(), name);
     await run("Solve " + name);
     assert.equal(await modal.locator(".fea-stat").count(), 3);
-    assert.match(
-      await modal.locator(".fea-stat").first().innerText(),
-      expected,
-    );
+    // The mesh can vary across Gmsh builds. Check the numerical value
+    // and unit against the example, independently of display rounding.
+    const text = await modal.locator(".fea-stat").first().innerText();
+    const first = /^Mode 1\s+([\d.]+)\s+(Hz|×)$/.exec(text);
+    assert.ok(first, text);
+    assert.equal(first[2], name === "modal" ? "Hz" : "×");
+    assert.ok(Math.abs(Number(first[1]) / expected - 1) < 0.001, text);
     await click("Mode 2");
     await click("Animate shape");
     await page.waitForTimeout(580);
@@ -109,7 +112,8 @@ export async function physicsTest({
   assert.ok(Math.abs(thermal.last.thermal.imbalance) < 1e-6);
   assert.equal(modalStudy.last.spectrum.values.length, 3);
   assert.equal(modalStudy.rotor.blades, 3);
-  assert.ok(buckling.last.spectrum.values[0] > 15);
+  assert.ok(Math.abs(buckling.last.spectrum.values[0] / 15.1823 - 1) < 0.001);
+  assert.ok(buckling.last.spectrum.residuals.every((value) => value < 1e-5));
   assert.ok(stat.last.summary.residual < 1e-5);
   await shortcut("w");
   await shortcut("o");

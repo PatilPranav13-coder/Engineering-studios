@@ -25,6 +25,8 @@ import { verifyParameters } from "./parameters.ts";
 import { scanParts } from "./service.ts";
 import type { Clash } from "./scan.ts";
 import "./motion.css";
+import { MotionStudy } from "./analysis/MotionStudy.tsx";
+import { checkPose, type Trace } from "./analysis/kinematics.ts";
 import { StrokeScan } from "./StrokeScan.tsx";
 
 const none: Joint[] = [];
@@ -37,6 +39,7 @@ type Props = {
   ids: string[];
   busy: boolean;
   preview: (items?: Item[]) => void;
+  trace: (data?: Trace) => void;
   apply: (j: Joint[]) => Promise<void>;
   back: () => void;
   close: () => void;
@@ -295,10 +298,12 @@ export function JointPanel({
   ids,
   busy,
   preview,
+  trace,
   apply,
   back,
   close,
 }: Props) {
+  const [studying, study] = useState(false);
   const joints = doc.joints ?? none;
   const bodies = doc.items.filter((i): i is Solid => i.type === "Body");
   const name = (id: string) => bodies.find((i) => i.id === id)?.name;
@@ -320,6 +325,7 @@ export function JointPanel({
   const initial = selected?.travel ?? 0;
   const travel = value ?? initial;
   const reset = () => {
+    study(false);
     play(false);
     set(undefined);
     edit(undefined);
@@ -336,23 +342,7 @@ export function JointPanel({
           ? drive(joints, selected.child, value)
           : joints;
       const items = solveJoints(doc.items, next);
-      if (items !== doc.items) {
-        verifyParameters({ ...doc, items });
-        const changed = new Set(
-          items.filter((it, k) => it !== doc.items[k]).map((it) => it.id),
-        );
-        if (
-          items.some(
-            (it) =>
-              it.type === "Body" &&
-              it.kind !== "Instance" &&
-              it.dependencies.some((v) => changed.has(v)),
-          )
-        )
-          throw Error(
-            "Animate the final body or a linked copy. A moving feature input would need rebuilding each frame.",
-          );
-      }
+      checkPose(doc, items);
       return { items, next, values: jointTravel(next) };
     } catch (e) {
       return { error: (e as Error).message };
@@ -434,16 +424,28 @@ export function JointPanel({
   return (
     <>
       <div className="paneltitle">
-        <button aria-label="Back to assembly" onClick={back}>
+        <button
+          aria-label={studying ? "Back to joints" : "Back to assembly"}
+          onClick={studying ? () => study(false) : back}
+        >
           <ArrowLeft />
         </button>
-        Joints & motion
+        {studying ? "Motion study" : "Joints & motion"}
         <button aria-label="Close motion" onClick={close}>
           <X />
         </button>
       </div>
       <div className="inspector assembly-pane motion">
-        {form ? (
+        {studying && independent ? (
+          <MotionStudy
+            doc={doc}
+            active={active}
+            driver={selected}
+            trace={trace}
+            choose={set}
+            finish={() => study(false)}
+          />
+        ) : form ? (
           <JointForm
             key={form.seed.child}
             seed={form.seed}
@@ -594,10 +596,23 @@ export function JointPanel({
                   )}
                 </div>
                 {independent && (
-                  <small>
-                    Playback previews a stroke in each direction. Apply a pose
-                    before saving or exporting it.
-                  </small>
+                  <>
+                    <button
+                      className="action"
+                      disabled={busy || waiting}
+                      onClick={() => {
+                        play(false);
+                        set(undefined);
+                        study(true);
+                      }}
+                    >
+                      Motion study
+                    </button>
+                    <small>
+                      Playback previews a stroke in each direction. Apply a pose
+                      before saving or exporting it.
+                    </small>
+                  </>
                 )}
                 <button
                   className="action"

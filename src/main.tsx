@@ -63,6 +63,7 @@ import {
 import { ViewCube } from "./viewcube.tsx";
 import { Designer, Tree, Properties } from "./panels.tsx";
 import "./style.css";
+import type { Trace } from "./analysis/kinematics.ts";
 import { JointPanel } from "./JointPanel.tsx";
 import { gearbox } from "./gearbox.ts";
 import { solveJoints, duplicateJoints, type Joint } from "./joints.ts";
@@ -184,6 +185,10 @@ function App() {
   const designing = designer !== undefined || !!feature;
   const [motion, setMotion] = useState(false);
   const posed = useRef<Item[] | undefined>(undefined);
+  const traceMotion = useMemo(
+    () => (data?: Trace) => scene.current?.trace(data),
+    [],
+  );
   const previewPose = useMemo(
     () => (list?: Item[]) => {
       posed.current = list;
@@ -1567,6 +1572,7 @@ function App() {
               ids={ids}
               busy={busy}
               preview={previewPose}
+              trace={traceMotion}
               apply={changeJoints}
               back={() => setMotion(false)}
               close={() => setReview(false)}

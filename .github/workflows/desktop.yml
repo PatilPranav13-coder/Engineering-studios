@@ -24,6 +24,8 @@ jobs:
       - run: npm run test:flow
       - run: npm test
       - run: npm run package
+      - run: npm run smoke -- --trajectory
+      - run: npm run smoke -- --flow
       - run: npm run smoke
       - run: npm run smoke -- --software
       - name: Archive Mac with permissions and links

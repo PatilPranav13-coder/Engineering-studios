@@ -1,0 +1,18 @@
+ENGINEERING STUDIO  /  MOTION STUDY
+Prescribed rigid motion. Other independent joints hold their saved travel. No forces, contact, flexibility or aerodynamic loads.
+
+Driver    Rear right rotor · CW
+Travel    0 to 360 deg
+Profile    Constant over 0.01 s
+Constant rate within the stroke. Start and stop impulses excluded.
+Tracked component    Rear right rotor · CW
+Local point [mm]    70, 0, 0
+Samples    241
+
+WORLD FRAME
+Initial point [mm]    154.9623038, 110.0195373, 30
+Final point [mm]    154.9623038, 110.0195373, 30
+Sampled peak speed    43982.29715 mm/s at 0.004083333333 s
+Sampled peak acceleration    27634892.32 mm/s² at 0.002333333333 s
+Integrated path length    439.8229715 mm
+Rigid-body derivatives evaluated analytically at each sample. Path length uses trapezoidal integration of speed. Refine intervals to check peaks and distance.

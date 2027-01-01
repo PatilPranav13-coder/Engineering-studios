@@ -35,6 +35,29 @@ For the default box and cylinder, use **Slider**, **X** and **Keep placement**. 
 
 The scan checks evenly spaced positions including both endpoints. Choose a narrower interval or more samples to inspect tight clearances. A clear result only covers the sampled positions. Intersections between samples, tangencies, manufacturing tolerances, deflection and impacts can be missed. The rotor checks also include conservative swept envelopes for level propellers. Stop cancels pending samples after the current kernel operation.
 
+## Track a point over time
+
+Open **File → Quadcopter example → Joints and motion → Motion study**. Select the rear right rotor. The default point (70, 0, 0) mm in local coordinates lies on its nominal tip circle. The tracked point need not touch the lofted blade surface.
+
+1. Keep the constant profile, 0° to 360°, duration 0.01 s and 240 intervals. Click **Run motion study**. The dashed curve traces the point in the world frame. The orange marker shows the current sample.
+2. Drag the time slider or click the chart. Choose speed, acceleration or drive rate. Click a sampled peak to inspect its pose. The overlay draws through other parts. Use the separate interference checks to assess overlap.
+3. Select **Smooth start & stop**, change the duration to 1 s and run again. Compare the speed at each end and in the middle. The screenshot below uses this profile.
+4. **Export CSV** saves position, velocity, acceleration, angular velocity and angular acceleration in world axes at every sample. **Report** saves the inputs and summary. The display uses m/s and m/s². Report and CSV use mm/s and mm/s². **Preview this pose in Joints** returns to the motion controls. Choose **Apply pose** to keep the position in the project. Study inputs and samples are temporary. Export them before leaving.
+
+![Kestrel rotor motion study](trajectory.png)
+
+[Constant speed report](../examples/Kestrel%20motion.txt) · [CSV history](../examples/Kestrel%20motion.csv)
+
+Drive an independent joint and track its own body, a follower or a rigid descendant. For the reducer, drive the input shaft and track **Output index** at its local origin. An input turn over 1 s moves the index through a half-circle of radius 24 mm in the opposite direction. For a slider use signed endpoint positions in millimetres. Reverse travel is supported.
+
+### Calculation and verification
+
+The study evaluates each pose in a worker and propagates rigid-body derivatives through the joint chain. Other independent joints hold their saved travel. Choose 20 to 2,000 intervals. The study rejects invalid limits, disconnected targets and intervals too coarse to resolve rotation. Peaks are sampled. A trapezoidal integral of speed estimates path length. Increase the interval count to check convergence.
+
+The smooth profile uses normalized time u and travel fraction 10u³ − 15u⁴ + 6u⁵. Velocity and acceleration vanish at both ends. Constant rate excludes start and stop impulses.
+
+The automated tests compare rotor speed with radius times angular speed and acceleration with radius times angular speed squared. At 6,000 rpm and 70 mm radius the reference speed is 43.982 m/s and path length per revolution is 439.823 mm. Further checks cover reverse slider motion, the geared output and finite differences for nested rotations around offset pivots. Actual motor response, thrust and blade flexibility need additional data and experiments.
+
 ## Mechanical scope
 
 This is rigid-body kinematics. The tool imposes specified travel and motion ratios. It does not calculate force, torque, contact response, friction, bearing life, gear strength, vibration or flight dynamics. Use the final solid or a linked instance for motion preview. Moving an upstream modelling input can require rebuilding later features. Closed kinematic loops and automatic selection of matching faces remain future work.

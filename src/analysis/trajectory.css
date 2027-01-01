@@ -1,0 +1,65 @@
+.trajectory fieldset {
+  padding: 0;
+  min-width: 0;
+  border: 0;
+  margin: 0;
+}
+.motion .traj-fields {
+  display: flex;
+  gap: 7px;
+}
+.motion .traj-fields label {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 3px;
+}
+.motion .traj-fields input[type="number"] {
+  max-width: none;
+  width: 100%;
+}
+.motion .trajectory .traj-run {
+  background: #236aca;
+  color: white;
+  justify-content: center;
+}
+.motion .traj-results {
+  border-top: 1px solid var(--line);
+  margin-top: 10px;
+  padding-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.motion .traj-results svg[role="img"] {
+  width: 100%;
+  height: auto;
+  display: block;
+  cursor: crosshair;
+  background: var(--field);
+  border-radius: 6px;
+}
+.motion .traj-results dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px;
+}
+.traj-results dt {
+  color: var(--muted);
+}
+.traj-results dd {
+  margin: 0;
+  text-align: right;
+}
+.traj-results > button {
+  display: flex;
+  width: 100%;
+  font-size: 12px;
+  justify-content: start;
+  text-align: left;
+  padding: 6px;
+}
+.traj-results .joint-row {
+  margin-top: 10px;
+}
+.traj-results p {
+  overflow-wrap: anywhere;
+}

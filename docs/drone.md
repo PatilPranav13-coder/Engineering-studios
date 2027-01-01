@@ -18,6 +18,8 @@ Press **J** or choose **Joints and motion** from Assembly. Use **Play motion** o
 
 **Apply pose** stores the new angles. The assembly view, measurements and visible-body exports then use that pose. Use [joint controls](motion.md) to inspect a single position or sample a range. The supplied version 8 example includes the joints. Existing version 7 projects remain editable with their original geometry.
 
+Choose **Motion study** on the independent rotor to trace a point on the 3D model and export numerical samples. The [motion walkthrough](motion.md#track-a-point-over-time) covers both steady and smooth drive profiles.
+
 ## Make your own layout
 
 Start a blank project and use **Insert** to add a frame plate, motor arm, motor, propeller or rounded box. Edit dimensions and placement in Properties. Use the **Group** field to organise parts and toggle group visibility in the tree.

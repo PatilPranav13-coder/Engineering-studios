@@ -23,8 +23,8 @@ On Windows, use `npm.cmd` if PowerShell blocks `npm.ps1`. After setup, `npm run 
 
 ## Local packages
 
-- **Windows x64** — Open `release/0.13.0/Engineering Studio-win32-x64/Engineering Studio.exe`. Keep the directory together. For PCs that fail to initialize a GPU, start the same executable with `--software`.
-- **macOS** — In `release/0.13.0`, choose the arm64 archive for Apple silicon or x64 for Intel. Extract the ZIP with Archive Utility. These are unsigned development bundles built on Windows. macOS may block them. Native launch tests and signing are pending. A native source build is available with the commands below.
+- **Windows x64** — Open `release/0.14.0/Engineering Studio-win32-x64/Engineering Studio.exe`. Keep the directory together. For PCs that fail to initialize a GPU, start the same executable with `--software`.
+- **macOS** — In `release/0.14.0`, choose the arm64 archive for Apple silicon or x64 for Intel. Extract the ZIP with Archive Utility. These are unsigned development bundles built on Windows. macOS may block them. The macOS CI job runs the application from source. Signing and on-device checks of the bundled archives are pending. A native source build is available with the commands below.
 
 
 ## Run the drone simulation lab
@@ -52,6 +52,8 @@ Use **Analysis** or **F6** on your own solid. Generate a mesh, select fixed and 
 ## Test a mechanism
 
 Choose **File → Gearbox example → Play motion**. Pause, enter 180° of input travel and check the −90° output. **Check pose** runs interference checks on the preview. **Apply pose** saves it to the model history. Changing **Output_teeth** to 30 in **Parameters** updates the ratio and shaft spacing. Use **J** to create fixed, revolute and slider joints on your own parts. A range scan checks selected positions for overlap.
+
+To track a point, choose **Joints and motion → Motion study**. Enter the local coordinates and stroke duration, run the study and move the time slider to inspect speed and acceleration.
 
 [Joint and motion guide](docs/motion.md) · [Editable reducer](examples/Spur%20reducer.estudio) · [STEP solids](examples/Spur%20reducer.step)
 
@@ -81,7 +83,7 @@ Choose **File → Parametric plate array** and select **Plate array**. Click **P
 
 Start a new project. Press **S**, choose **Constrained plate**, then **Finish sketch**. Press **X**, enter a depth of 8 mm and choose **Apply extrude**. Press **B** to access the other solid tools. The [modelling guide](docs/solids.md) covers face and edge picks, adding holes and testing a model after changing its sketch.
 
-After testing the Windows package, run `& .\desktop\shortcut.ps1 -Version 0.13.0` with the corresponding version to install or update the shortcut. The script refuses to replace an unrelated shortcut.
+After testing the Windows package, run `& .\desktop\shortcut.ps1 -Version 0.14.0` with the corresponding version to install or update the shortcut. The script refuses to replace an unrelated shortcut.
 
 ## Try driving dimensions
 
@@ -114,6 +116,7 @@ Create a new project and press **S → Mounting plate → Check profile**. Selec
 | `node tests/experimental.mjs` | Compare steel-beam modes with published measurements and simulation results |
 | `npm run test:analysis` | Check axial extension, bending, actual arm geometry, stale selections and cancellation |
 | `npm run smoke -- --analysis` | Exercise the study editor, face assignment, report, saved summary and cancellation |
+| `npm run smoke -- --trajectory` | Exercise two motion profiles, scrub the 3D path and verify CSV and report exports |
 | `npm run smoke -- --motion` | Play the gearbox, resize it, check a slider stroke and create a rigid attachment |
 | `npm run smoke -- --drawing` | Create and reopen the four-sheet drone example and export a dimensioned deck to PDF, DXF and SVG |
 | `npm run smoke -- --quad` | Exercise the editable quadcopter, interference scan, parameter changes and linked arms |
@@ -132,4 +135,4 @@ For local macOS archive assembly from Windows, first run `npm run setup:analysis
 
 The workspace uses millimetres, degrees for rotations and radians for functions. Each project supports 128 entities and 16 MiB. Cartesian curves contain 8–4,096 requested samples, with invalid points dropped and detected gaps split. Sampling can miss narrow discontinuities and rapid oscillations. The viewport displays sampled curves. The CAD wire command creates analytic circles, fitted cubic Bézier wires or implicit contour polylines. Mathematical surfaces are triangle meshes. Face, edge and vertex picks refer to the current tessellation. The software renderer can show faceting and depth artifacts and slow down on large meshes.
 
-The local solvers cover steady heat transfer, linear static elasticity, constrained vibration modes and linear buckling of a single connected solid. Arbitrary engineering synthesis, flight analysis and manufacturing certification remain outside this release. See [architecture](ARCHITECTURE.md), [milestones](MILESTONES.md) and [runtime notices](NOTICES.md).
+The local solvers cover steady heat transfer, linear static elasticity, constrained vibration modes and linear buckling of a single connected solid. Fluid studies cover steady laminar flow with wall heating. Motion studies calculate prescribed rigid-body kinematics. Arbitrary engineering synthesis, flight analysis and manufacturing certification remain outside this release. See [architecture](ARCHITECTURE.md), [milestones](MILESTONES.md) and [runtime notices](NOTICES.md).

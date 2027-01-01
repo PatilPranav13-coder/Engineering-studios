@@ -53,7 +53,65 @@ function free(obj: T.Object3D) {
   });
   obj.clear();
 }
+import type { Trace } from "./analysis/kinematics.ts";
 export class Scene {
+  private track?: Trace;
+  private trajectory = document.createElement("canvas");
+  trace(data?: Trace) {
+    this.track = data;
+    if (data) {
+      this.trajectory.style.pointerEvents = "none";
+      this.trajectory.className = "motion-trace";
+      if (!this.trajectory.isConnected) this.host.append(this.trajectory);
+    } else this.trajectory.remove();
+    this.draw();
+  }
+  private drawPath() {
+    if (!this.track) return;
+    const { points, index } = this.track,
+      canvas = this.trajectory;
+    const ratio = window.devicePixelRatio;
+    const width = this.width,
+      height = this.height;
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    canvas.style.width = width + "px";
+    canvas.style.height = height + "px";
+    const c = canvas.getContext("2d")!;
+    c.scale(ratio, ratio);
+    const coords = points.map((pt) => {
+      const p = vec(pt).project(this.camera);
+      return Math.abs(p.z) <= 1
+        ? { x: ((1 + p.x) * width) / 2, y: ((1 - p.y) * height) / 2 }
+        : undefined;
+    });
+    c.lineJoin = "round";
+    c.lineCap = "round";
+    c.beginPath();
+    coords.forEach((p, i) => {
+      if (p) {
+        if (coords[i - 1]) c.lineTo(p.x, p.y);
+        else c.moveTo(p.x, p.y);
+      }
+    });
+    c.lineWidth = 4;
+    c.strokeStyle = "#14233499";
+    c.stroke();
+    c.setLineDash([5, 4]);
+    c.lineWidth = 2;
+    c.strokeStyle = "#ffbd45";
+    c.stroke();
+    c.setLineDash([]);
+    const pos = coords[index];
+    if (pos) {
+      c.beginPath();
+      c.arc(pos.x, pos.y, 6, 0, Math.PI * 2);
+      c.fillStyle = "#ff9739";
+      c.fill();
+      c.strokeStyle = "white";
+      c.stroke();
+    }
+  }
   host: HTMLDivElement;
   labels = document.createElement("div");
   notes: { at: T.Vector3; label: HTMLSpanElement }[] = [];
@@ -130,6 +188,7 @@ export class Scene {
     // Thick WebGL lines must be rebuilt as SVG paths after context loss.
     this.host.dispatchEvent(new CustomEvent("fallback"));
     this.host.replaceChildren(this.engine.domElement, this.labels);
+    if (this.track) this.host.append(this.trajectory);
     this.controls = this.bind();
     this.controls.target.copy(target);
     this.controls.update();
@@ -206,6 +265,7 @@ export class Scene {
         this.camera.updateProjectionMatrix();
       }
       this.engine.render(this.scene, this.camera);
+      this.drawPath();
       for (const { at, label } of this.notes) {
         const p = at.clone().project(this.camera);
         label.hidden = Math.abs(p.z) > 1;
