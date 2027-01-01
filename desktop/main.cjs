@@ -36,7 +36,17 @@ function remember(file) {
   return { key, name: path.basename(file) };
 }
 const assistant = require("./assistant.cjs");
+const recovery = require("./recovery.cjs")(
+  path.join(app.getPath("userData"), "Recovery"),
+);
 let win, analysisJob, aiJob;
+if (!app.requestSingleInstanceLock()) app.quit();
+app.on("second-instance", () => {
+  if (!win) return;
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+});
 function create() {
   win = new BrowserWindow({
     width: 1460,
@@ -61,7 +71,26 @@ function create() {
     if (["error", "warning"].includes(details.level))
       console.error(details.message);
   });
+  let lastCrash = 0;
+  win.webContents.on("render-process-gone", (_, details) => {
+    analysisJob?.abort();
+    aiJob?.abort();
+    files.clear();
+    void recovery.endSession(false);
+    if (details.reason === "clean-exit" || !win || win.isDestroyed()) return;
+    if (Date.now() - lastCrash < 30000) {
+      dialog.showErrorBox(
+        productName,
+        "The workspace stopped twice. Restart Engineering Studio to recover saved edits.",
+      );
+      win.destroy();
+      return;
+    }
+    lastCrash = Date.now();
+    win.webContents.reload();
+  });
   win.on("closed", () => {
+    void recovery.endSession(false);
     analysisJob?.abort();
     aiJob?.abort();
     win = null;
@@ -93,6 +122,10 @@ app.whenReady().then(() => {
       ]),
     );
   else Menu.setApplicationMenu(null);
+  handle("recovery-list", recovery.list);
+  handle("recovery-read", recovery.read);
+  handle("recovery-write", recovery.write);
+  handle("recovery-forget", recovery.forget);
   handle("ai-models", () => assistant.models());
   handle("ai-cancel", () => aiJob?.abort());
   handle("ai-generate", async (input) => {
@@ -257,8 +290,19 @@ app.on("web-contents-created", (_event, contents) => {
         cancelId: 0,
         message: "Close without saving changes?",
       }) === 1
-    )
+    ) {
+      void recovery.endSession(true);
       event.preventDefault();
+    }
+  });
+});
+let drained = false;
+app.on("will-quit", (event) => {
+  if (drained) return;
+  event.preventDefault();
+  recovery.drain().then(() => {
+    drained = true;
+    setImmediate(() => app.quit());
   });
 });
 app.on("window-all-closed", () => {

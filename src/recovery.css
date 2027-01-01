@@ -1,0 +1,54 @@
+.recoveryDialog {
+  width: min(530px, 90vw);
+  max-height: 75vh;
+  background: var(--bar);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 22px;
+  box-shadow: 0 12px 48px #0006;
+}
+.recoveryDialog::backdrop {
+  background: #03060b88;
+}
+.recoveryDialog h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.recoveryDialog p,
+.recoveryRow small {
+  color: var(--muted);
+  line-height: 1.55;
+}
+.recoveryRow,
+.recoveryActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.recoveryRow > div {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.recoveryRow small {
+  display: block;
+  margin-top: 3px;
+}
+.recoveryActions {
+  justify-content: flex-end;
+  padding-bottom: 0;
+}
+.recoveryIssue,
+.recoveryDialog [role="alert"] {
+  color: #ffae89;
+}
+.light .recoveryIssue,
+.light .recoveryDialog [role="alert"] {
+  color: #a43416;
+}
+footer .recoveryIssue,
+footer .recoveryButton {
+  padding: 2px 7px;
+}

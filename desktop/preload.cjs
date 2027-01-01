@@ -3,6 +3,10 @@ contextBridge.exposeInMainWorld("desktop", {
   aiModels: () => ipcRenderer.invoke("ai-models"),
   aiGenerate: (input) => ipcRenderer.invoke("ai-generate", input),
   aiCancel: () => ipcRenderer.invoke("ai-cancel"),
+  recoveries: () => ipcRenderer.invoke("recovery-list"),
+  recover: (id) => ipcRenderer.invoke("recovery-read", id),
+  checkpoint: (id, text) => ipcRenderer.invoke("recovery-write", id, text),
+  forget: (id) => ipcRenderer.invoke("recovery-forget", id),
   open: () => ipcRenderer.invoke("open"),
   geometry: () => ipcRenderer.invoke("geometry"),
   save: (data, key, name, step = false, occupied = []) =>

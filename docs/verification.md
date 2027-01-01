@@ -1,4 +1,14 @@
-# Engineering Studio 0.12 verification
+# Desktop verification
+
+## Engineering Studio 0.14.2 recovery
+
+Run `node --test tests/recovery.test.mjs` for storage tests and `node tests/recovery.mjs` after building for the desktop test. Set `STUDIO_EXE` to a packaged executable to check that installation. The desktop test uses a new temporary profile, saves a box, exercises undo, edits its width twice and creates a second unsaved project. It interrupts only that instance and truncates the latest snapshot. After restart it checks that both projects appear, the 91 mm fallback opens, Save prompts for a separate file, and the original bytes remain unchanged. A final restart checks cleanup after explicit discard. These checks do not simulate disk failure or a power cut during a filesystem flush.
+
+## Engineering Studio 0.14.1 stress
+
+See the [static stress benchmarks](analysis.md) and [Windows, macOS and independent solver checks](https://github.com/PatilPranav13-coder/Engineering-studios/actions/runs/53119752503).
+
+## Engineering Studio 0.12 verification
 
 The build passed type checking, production bundling and 137 automated tests. Study tests cover old file migration, all four study records, rejected inputs and cross-type results, speed intersections, report content, units and combined assistant requests. The [simulation guide](physics.md) includes the reference geometry, numbers, units, assumptions, experimental source and reproduction commands.
 

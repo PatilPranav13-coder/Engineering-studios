@@ -63,6 +63,12 @@ import {
 import { ViewCube } from "./viewcube.tsx";
 import { Designer, Tree, Properties } from "./panels.tsx";
 import "./style.css";
+import {
+  RecoveryDialog,
+  RecoveryStatus,
+  useRecovery,
+  type RecoveryAPI,
+} from "./Recovery.tsx";
 import type { Trace } from "./analysis/kinematics.ts";
 import { JointPanel } from "./JointPanel.tsx";
 import { gearbox } from "./gearbox.ts";
@@ -82,7 +88,7 @@ import { stages, historyChange, type Action } from "./history.ts";
 type FileInfo = { name: string; key: string };
 declare global {
   interface Window {
-    desktop: {
+    desktop: RecoveryAPI & {
       open: () => Promise<(FileInfo & { text: string }) | null>;
       geometry: () => Promise<import("./exchange.ts").GeometryFile | null>;
       save: (
@@ -133,6 +139,7 @@ function App() {
     t.ids = [t.doc.document.items[1].id];
     return [t];
   });
+  const recovery = useRecovery(tabs);
   const [index, setIndex] = useState(0),
     current = tabs[index],
     { doc, ids } = current,
@@ -560,8 +567,12 @@ function App() {
     setMeasure(false);
     closeDesigner();
   }
-  function newTab(p: Project, key?: string) {
+  function newTab(p: Project, key?: string, recoveryId?: string) {
     const t = tab(p, key);
+    if (recoveryId) {
+      t.recoveryId = recoveryId;
+      t.saved = undefined;
+    }
     t.ids = p.document.items.length ? [p.document.items[0].id] : [];
     setTabs([...tabs, t]);
     switchTo(tabs.length);
@@ -595,11 +606,14 @@ function App() {
       message("Switched to the open project");
       return;
     }
-    const p = read(file.text);
+    await loadProject(file.text, file.key);
+  }
+  async function loadProject(text: string, key?: string, recoveryId?: string) {
+    const p = read(text);
     await rebuild(stages(p.document.items, p.document).active);
     for (const item of p.document.items)
       if (item.type === "Equation" && item.cad) item.cad = await fitWire(item);
-    newTab(p, file.key);
+    newTab(p, key, recoveryId);
   }
   async function importCAD() {
     if (doc.document.rollback)
@@ -652,7 +666,14 @@ function App() {
       tabs.flatMap((t, i) => (i !== index && t.key ? [t.key] : [])),
     );
     if (!file) return;
-    if (!step) update({ ...current, key: file.key, saved: doc });
+    if (!step)
+      setTabs((old) =>
+        old.map((t) =>
+          t.recoveryId === current.recoveryId
+            ? { ...t, key: file.key, saved: doc }
+            : t,
+        ),
+      );
     message(
       step
         ? "Exported visible solids only · " + file.name
@@ -1006,6 +1027,7 @@ function App() {
       cmd("Export STEP · visible bodies", () => save(true, true)),
       cmd("Export STL · visible bodies", () => exportFacets("stl")),
       cmd("Export OBJ · visible bodies", () => exportFacets("obj")),
+      cmd("Recover projects", () => recovery.show(true)),
       cmd("Open example", () => newTab(example())),
       cmd("Parametric plate array", async () => {
         const sample = read(parametricSample);
@@ -1194,7 +1216,8 @@ function App() {
   }
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (draft || manager || drawing || study || assistant) return;
+      if (recovery.visible || draft || manager || drawing || study || assistant)
+        return;
       if (e.key === "Escape") {
         setMenu(null);
         if (dialog) setDialog("");
@@ -1730,7 +1753,15 @@ function App() {
           : "Grid off"}
         <i />
         mm
+        <i />
+        <RecoveryStatus state={recovery} disabled={busy || designing} />
       </footer>
+      {recovery.visible && (
+        <RecoveryDialog
+          state={recovery}
+          restore={(id, text) => loadProject(text, undefined, id)}
+        />
+      )}
       {menu && (
         <div
           className="menu"

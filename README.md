@@ -12,6 +12,14 @@ The application is a local desktop CAD workbench for Windows and macOS. Open the
 
 **Recompute static studies saved before 0.14.1.** Older results sampled stress at element centres and could understate bending stress. Select **Check convergence** to compare three meshes. The [verification guide](docs/analysis.md) explains the corrected method, local refinement, cantilever tests and limitations.
 
+## Windows preview and crash recovery
+
+[Download the unsigned 0.14.1 Windows x64 preview](https://github.com/PatilPranav13-coder/Engineering-studios/releases/tag/v0.14.1-preview.1). That preview includes the stress correction. Recovery requires a build from 0.14.2 or later.
+
+Applied changes in each unsaved tab are copied to the local application profile. **Recovery ready** means the latest changes have been written. If a recovery warning appears, save manually and check disk space and permissions before retrying. Continue to save your own project files. Unapplied previews, undo history and changes still being written can be lost.
+
+After an interruption, choose **File → Recover projects** or the recovery button at the bottom of the workspace. **Open copy** loads the most recent intact snapshot as an unsaved tab. Choose a new filename when saving. If the latest snapshot is damaged, the dialog identifies the earlier copy. Closing the dialog keeps the copies. Saving, undoing to the saved state or confirming a discard clears the associated snapshots. Copies are ordinary, unencrypted project data in the local profile.
+
 ## Launch from source
 
 This repository contains source, examples and tests. Install Node.js 26, npm and uv, then run the following commands from the project directory.
@@ -27,8 +35,8 @@ On Windows, use `npm.cmd` if PowerShell blocks `npm.ps1`. After setup, `npm run 
 
 ## Local packages
 
-- **Windows x64** — Open `release/0.14.1/Engineering Studio-win32-x64/Engineering Studio.exe`. Keep the directory together. For PCs that fail to initialize a GPU, start the same executable with `--software`.
-- **macOS** — In `release/0.14.1`, choose the arm64 archive for Apple silicon or x64 for Intel. Extract the ZIP with Archive Utility. These are unsigned development bundles built on Windows. macOS may block them. The macOS CI job runs the application from source. Signing and on-device checks of the bundled archives are pending. A native source build is available with the commands below.
+- **Windows x64** — Open `release/0.14.2/Engineering Studio-win32-x64/Engineering Studio.exe`. Keep the directory together. For PCs that fail to initialize a GPU, start the same executable with `--software`.
+- **macOS** — Build on the target Mac to produce a native app under `release/0.14.2`. The macOS CI job packages the app and tests from source. Development bundles are unsigned and macOS may block them. Signing and on-device checks of the bundled archives are pending.
 
 
 ## Run the drone simulation lab
@@ -87,7 +95,7 @@ Choose **File → Parametric plate array** and select **Plate array**. Click **P
 
 Start a new project. Press **S**, choose **Constrained plate**, then **Finish sketch**. Press **X**, enter a depth of 8 mm and choose **Apply extrude**. Press **B** to access the other solid tools. The [modelling guide](docs/solids.md) covers face and edge picks, adding holes and testing a model after changing its sketch.
 
-After testing the Windows package, run `& .\desktop\shortcut.ps1 -Version 0.14.1` with the corresponding version to install or update the shortcut. The script refuses to replace an unrelated shortcut.
+After testing the Windows package, run `& .\desktop\shortcut.ps1 -Version 0.14.2` with the corresponding version to install or update the shortcut. The script refuses to replace an unrelated shortcut.
 
 ## Try driving dimensions
 

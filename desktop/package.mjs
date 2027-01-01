@@ -15,7 +15,7 @@ await mkdir(".cache", { recursive: true });
 const dir = await mkdtemp(resolve(".cache/stage-"));
 await writeFile(".cache/current-stage", dir);
 await mkdir(dir + "/desktop", { recursive: true });
-for (const f of ["main.cjs", "preload.cjs", "assistant.cjs"])
+for (const f of ["main.cjs", "recovery.cjs", "preload.cjs", "assistant.cjs"])
   await copyFile("desktop/" + f, dir + "/desktop/" + f);
 await mkdir(dir + "/desktop/analysis", { recursive: true });
 for (const f of ["runner.cjs", "solver.py", "flow.py", "requirements.txt"])

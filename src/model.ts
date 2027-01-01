@@ -301,20 +301,33 @@ export function read(raw: string): Project {
     p.document.studies?.some((s) => s.physics !== undefined)
   )
     throw Error("Unsupported study type for this project version.");
-  if(p.version<12&&p.document.studies?.some(s=>s.physics?.mode==="flow"))throw Error("Unsupported flow study in legacy project.");
+  if (
+    p.version < 12 &&
+    p.document.studies?.some((s) => s.physics?.mode === "flow")
+  )
+    throw Error("Unsupported flow study in legacy project.");
   p.version = 12;
   return p;
 }
 export type Tab = {
   doc: Project;
   key?: string;
-  saved: Project;
+  recoveryId: string;
+  saved?: Project;
   past: Project[];
   future: Project[];
   ids: string[];
 };
 export function tab(doc: Project, key?: string): Tab {
-  return { doc, key, saved: doc, past: [], future: [], ids: [] };
+  return {
+    doc,
+    key,
+    recoveryId: crypto.randomUUID(),
+    saved: doc,
+    past: [],
+    future: [],
+    ids: [],
+  };
 }
 export function commit(t: Tab, doc: Project, ids = t.ids): Tab {
   if (doc.document.items.length > 128)
