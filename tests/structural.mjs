@@ -1,3 +1,4 @@
+import { suggestMount } from "../src/analysis/mounts.ts";
 import { surfaceValue } from "../src/analysis/surface.ts";
 import { startKernel } from "../src/kernel.ts";
 import { buildPart } from "../src/modelling.ts";
@@ -172,6 +173,30 @@ const mounts = mesh.faces
   .filter((i) => i >= 0);
 assert.ok(root !== -1);
 assert.equal(mounts.length, 4);
+assert.equal(suggestMount(preview), undefined);
+const pattern = suggestMount(mesh);
+assert.equal(pattern.end, root);
+assert.deepEqual(pattern.holes, mounts);
+near(pattern.span, arm.dims.BoltCircle);
+near(pattern.diameter, 3.2);
+const fromFile = await task(
+  await readFile("docs/pilot/Participant/Rear right arm.step", "utf8"),
+  { mode: "mesh", size: 4 },
+);
+assert.equal(fromFile.faces.filter((f) => f.bore).length, 6);
+assert.equal(
+  fromFile.faces.filter((f) => f.bore && Math.abs(f.bore.diameter - 3.2) < 1e-5)
+    .length,
+  5,
+);
+const proposed = suggestMount(fromFile);
+assert.equal(proposed.holes.length, 4);
+assert.ok(proposed.holes.every((i) => fromFile.faces[i].center[0] > 90));
+assert.ok(Math.abs(fromFile.faces[proposed.end].center[0]) < 1e-6);
+console.log(
+  "PASS CAD bore pattern, excluding the same-size root hole, shaft and outer fillets",
+  proposed,
+);
 const spec = {
   ...settings,
   key: mesh.key,

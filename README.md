@@ -19,6 +19,10 @@ The application is a local desktop CAD workbench for Windows and macOS. Open the
 
 ## Check a drone arm offline
 
+**For your own STEP arm in 0.14.7**, choose **Import model**, then **Check drone arm** in the properties of the selected solid. The app previews the mesh in a fresh study. Hover over a suggested mount to see the exact faces before choosing them. Select **Review motor load** to check the material, force direction and speed range. See [selecting mounting faces](docs/analysis.md#select-mounting-faces-on-your-own-arm) for limits and manual controls.
+
+![Previewing four motor holes on an imported STEP arm](docs/arm-mount.png)
+
 Open **File → Drone arm study → Arm check**. Confirm the material, motor force and speed range. **Run arm check** compares three meshes and solves the first three vibration modes on the same arm. Switch between **View vibration** and **View stress** without solving again. Choose **Export study part** to save the arm alone as STEP or STL. The sample's peak stress changes substantially with the mesh. Review the [workflow and limits](docs/analysis.md) before interpreting the results.
 
 [Watch the Kestrel arm check](docs/arm-check.mp4) · [Run the usability pilot](docs/pilot/README.md) · [Contributing](CONTRIBUTING.md)
@@ -56,8 +60,8 @@ On Windows, use `npm.cmd` if PowerShell blocks `npm.ps1`. After setup, `npm run 
 
 ## Local packages
 
-- **Windows x64** — Open `release/0.14.6/Engineering Studio-win32-x64/Engineering Studio.exe`. Keep the directory together. For PCs that fail to initialize a GPU, start the same executable with `--software`.
-- **macOS** — Build on the target Mac to produce a native app under `release/0.14.6`. The macOS CI job extracts its ZIP and uses the restored app for desktop tests. Development bundles are unsigned and macOS may block them. Signing, notarization and installation tests on end-user devices are pending.
+- **Windows x64** — Open `release/0.14.7/Engineering Studio-win32-x64/Engineering Studio.exe`. Keep the directory together. For PCs that fail to initialize a GPU, start the same executable with `--software`.
+- **macOS** — Build on the target Mac to produce a native app under `release/0.14.7`. The macOS CI job extracts its ZIP and uses the restored app for desktop tests. Development bundles are unsigned and macOS may block them. Signing, notarization and installation tests on end-user devices are pending.
 
 
 ## Run the drone simulation lab
@@ -147,6 +151,8 @@ Create a new project and press **S → Mounting plate → Check profile**. Selec
 | `npm run test:physics` | Check heat transfer, vibration modes and buckling against analytical references |
 | `npm run smoke -- --physics` | Exercise four study types, field views, speed sweep, reports and project persistence |
 | `node tests/experimental.mjs` | Compare steel-beam modes with published measurements and simulation results |
+| `node tests/start.mjs` | Check the start screen, STEP import, suggested faces, undo and guided arm check |
+| `npm run smoke -- --arm` | Compare an editable arm with its reimported STEP solid through stress, vibration, measurements and export |
 | `npm run test:analysis` | Check axial extension, bending, actual arm geometry, stale selections and cancellation |
 | `npm run smoke -- --analysis` | Exercise the study editor, face assignment, report, saved summary and cancellation |
 | `npm run smoke -- --trajectory` | Exercise two motion profiles, scrub the 3D path and verify CSV and report exports |

@@ -146,7 +146,7 @@ function App() {
   const [home, setHome] = useState<"launch" | "menu" | null>(() =>
     localStorage.studioStart === "off" ? null : "launch",
   );
-  const [guidedArm, setGuidedArm] = useState(false);
+  const [guidedArm, setGuidedArm] = useState<"example" | "part">();
   const [index, setIndex] = useState(0),
     current = tabs[index],
     { doc, ids } = current,
@@ -656,7 +656,7 @@ function App() {
       await rebuild(sample.document.items);
       newTab(sample);
       setMotion(false);
-      setGuidedArm(true);
+      setGuidedArm("example");
       setStudy(true);
     }
     if (action === "assistant") assistantCommand.run();
@@ -1058,6 +1058,18 @@ function App() {
     },
     "F6",
   );
+  const armCommand = cmd(
+    "Check drone arm",
+    () => {
+      setGuidedArm("part");
+      studyCommand.run();
+    },
+    "",
+    ids.length !== 1 ||
+      selected?.type !== "Body" ||
+      inactive.has(selected.id) ||
+      (doc.document.studies?.length ?? 0) > 22,
+  );
   const drawingCommand = cmd(
     "Technical drawing",
     () => {
@@ -1218,6 +1230,7 @@ function App() {
       assemblyCommand,
       drawingCommand,
       studyCommand,
+      armCommand,
       assistantCommand,
       cmd("Joints and motion", jointsOpen, "J"),
     ],
@@ -1740,6 +1753,11 @@ function App() {
             </div>
           ) : (
             <Properties
+              checkArm={
+                busy || designing || armCommand.disabled
+                  ? undefined
+                  : () => run(armCommand)
+              }
               inspection={
                 measure && selected?.type === "Body" ? (
                   <InspectionPanel
@@ -1968,7 +1986,7 @@ function App() {
           selected={selected?.id}
           close={() => {
             setStudy(false);
-            setGuidedArm(false);
+            setGuidedArm(undefined);
           }}
           apply={(studies) => {
             const next = commit(
@@ -1978,7 +1996,7 @@ function App() {
             snapshot(next.doc);
             update(next);
             setStudy(false);
-            setGuidedArm(false);
+            setGuidedArm(undefined);
             message("Applied studies. Save the project to keep them.");
           }}
         />

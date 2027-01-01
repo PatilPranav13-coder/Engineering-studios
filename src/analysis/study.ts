@@ -75,7 +75,13 @@ type Outcomes = {
   spectrum?: Spectrum;
   preload?: { reaction: Vector; area: number; residual: number };
 };
-type Face = { kind: string; center: Vector; area: number };
+export type Face = {
+  kind: string;
+  center: Vector;
+  area: number;
+  normal?: Vector;
+  bore?: { diameter: number; length: number; axis: Vector };
+};
 export type Summary = {
   probe?: Sample;
   dofs: number;

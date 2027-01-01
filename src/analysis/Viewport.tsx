@@ -44,7 +44,7 @@ type Props = {
   wire: boolean;
   boundary: Boundary;
   pick: (face: number, point?: Vector) => void;
-  highlight: number;
+  highlight: number | number[];
   showBC: boolean;
 };
 function magnitude(a: number[], i: number) {
@@ -157,7 +157,7 @@ function paint(canvas: HTMLCanvasElement, props: Props, c: Camera) {
     range = maximum(r, field) - low;
   const max = range < 1e-10 ? 1 : range;
   const faces = r.faces.map((_, i) =>
-    i === highlight
+    (Array.isArray(highlight) ? highlight.includes(i) : i === highlight)
       ? rgb(255, 192, 60)
       : showBC && study.fixed.includes(i)
         ? rgb(47, 201, 155)

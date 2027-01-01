@@ -25,6 +25,39 @@ def signature(faces):
     features = [[f["kind"], *[round(float(v),7) for v in [*f["center"], f["area"]]]] for f in faces]
     return hashlib.sha256(json.dumps(features).replace("-0.0,", "0.0,").encode()).hexdigest()
 
+def describe_face(model, dim, tag):
+    geo = model.occ
+    face = dict(kind=model.getType(dim, tag), center=list(geo.getCenterOfMass(dim, tag)),
+                area=geo.getMass(dim, tag))
+    # Optional picking aids only. Never infer study inputs or change the CAD key.
+    if face["kind"] not in ("Plane", "Cylinder"):
+        return face
+    try:
+        lo, hi = model.getParametrizationBounds(dim, tag)
+        uv = (lo + hi) / 2
+        normal = model.getNormal(tag, uv)
+        if not np.isclose(np.linalg.norm(normal), 1):
+            return face
+        if face["kind"] == "Plane":
+            face["normal"] = normal.tolist()
+            return face
+        # Require a complete bore wall. Reject fillets, bosses, split or
+        # trimmed cylinders and non-rectangular parameter domains.
+        if abs(hi[0] - lo[0] - 2*math.pi) > 1e-6:
+            return face
+        axis = model.getDerivative(dim, tag, uv)[3:6]
+        length = (hi[1] - lo[1]) * np.linalg.norm(axis)
+        radial = np.array(face["center"]) - model.getValue(dim, tag, uv)
+        radius = np.linalg.norm(radial)
+        if (length > 0 and radius > 0 and np.dot(normal, radial) > radius*(1-1e-7)
+                and math.isclose(face["area"], 2*math.pi*radius*length, rel_tol=1e-6)):
+            face["bore"] = dict(diameter=float(2*radius), length=float(length),
+                                axis=(axis / np.linalg.norm(axis)).tolist())
+    except Exception:
+        # Gmsh raises a plain Exception for unsupported surface queries.
+        return face
+    return face
+
 def tessellate(path, h, settings):
     import gmsh
     gmsh.initialize([], readConfigFiles=False)
@@ -58,9 +91,7 @@ def tessellate(path, h, settings):
         option("Mesh.MinimumCirclePoints", 10)
         option("Mesh.Optimize", 1)
         m = gmsh.model.mesh
-        descriptions = [dict(kind=gmsh.model.getType(dim,tag),
-                             center=list(geo.getCenterOfMass(dim,tag)),
-                             area=geo.getMass(dim,tag)) for dim,tag in faces]
+        descriptions = [describe_face(gmsh.model, dim, tag) for dim, tag in faces]
         refinement = settings.get("refine", [])
         require(isinstance(refinement,list) and len(refinement)<=24,
                 "Select up to 24 faces for local refinement.")

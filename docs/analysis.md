@@ -10,6 +10,15 @@ In 0.14.6, choose **Start → Try arm check**. Let the preview load. It opens in
 2. Review bending. The calculated motion is useful for comparing meshes. The peak stress is unresolved in this example. Do not use that peak to size a part.
 3. Choose **Review vibration**. The shape illustrates a mode of motion at an exaggerated scale. Choose **Return to stress** to export the arm. Choose **Apply studies** and save the project to keep the results.
 
+## Select mounting faces on your own arm
+
+1. Choose **Import model** on the start screen and open a STEP file. Select a single active solid. Choose **Check drone arm** in Properties for an imported STEP solid or a motor arm. For any modelled solid use **Tools → Check drone arm**. This starts a fresh study for that part and leaves existing studies in place. The command needs room for two studies within the 24-study limit.
+2. The mesh opens in **Inspect**. Hover over a suggestion or focus it with the keyboard. Yellow previews the faces. Check these against the actual mounting arrangement before choosing **Fix flat end** or **Load four holes**. Green indicates a fixed support and orange indicates a motor load. Click an accepted suggestion again to undo it.
+3. For different fixtures or a missing suggestion, choose **Fix** or **Load**, then pick individual faces on the part or in the face list. Clicking a selected face in the same mode removes it. Suggestions leave manual selections alone.
+4. Choose **Review motor load**. The initial force for a new part is −10 N in local Z. Verify all three components, including the sign. The load is shared over the chosen surfaces and the hole pattern does not determine thrust direction. Check material, blade count and speed before running the analysis.
+
+The picker looks for one rectangular group of four equal cylindrical bore walls in the same plane. It requires complete, parallel holes of equal depth, with a spacing ratio up to 2 to 1. It skips ambiguous layouts and parts with more than 48 complete bores. Split faces, triangulated imports and irregular patterns may need manual selection. A distant flat end is suggested only when the geometry provides a unique candidate. The app cannot tell how the part is actually held or loaded. Clamping a flat end and spreading force over the bores are modelling assumptions.
+
 ## Check a drone arm from import to export
 
 1. Open **File → Drone arm study** for the Kestrel example. For your own part, use **Import geometry** or model a solid, select it and press **F6**. If the project already has studies, choose a static study or add one and confirm the **Part** selection.

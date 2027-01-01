@@ -8,6 +8,7 @@ import {
 } from "./operations.ts";
 import { useState, useEffect, useMemo } from "react";
 import {
+  Plane,
   PencilRuler,
   Box,
   Cylinder,
@@ -394,6 +395,7 @@ export function Field({
 const format = (v: number) =>
   v.toLocaleString("en-US", { maximumFractionDigits: 3 });
 export function Properties({
+  checkArm,
   motion,
   inspection,
   it,
@@ -416,6 +418,7 @@ export function Properties({
 }: {
   parameters: () => void;
   motion: () => void;
+  checkArm?: () => void;
   inspection?: React.ReactNode;
   convert: (c: Curve) => void;
   exportCurve: (c: Curve) => void;
@@ -495,6 +498,19 @@ export function Properties({
                 Edit dimension links
               </button>
             )}
+            {checkArm &&
+              !measure &&
+              it.type === "Body" &&
+              (it.imported?.format === "STEP" || it.kind === "Motor arm") && (
+                <button
+                  className="param-link"
+                  title="New stress and vibration studies for this part"
+                  onClick={checkArm}
+                >
+                  <Plane />
+                  Check drone arm
+                </button>
+              )}
             {it.type === "Body" && it.imported && (
               <p>
                 {it.imported.format} ·{" "}

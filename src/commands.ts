@@ -2,6 +2,8 @@ const terms: Record<string, string> = {
   "Start screen": "home welcome get started beginner examples",
   "Engineering analysis":
     "stress strain displacement probe bend test part force simulation modal vibration thermal heat buckling flow finite element fea",
+  "Check drone arm":
+    "arm check selected part motor mount imported thrust holes",
   "Drone arm study":
     "check a drone arm motor load stress vibration test thrust",
   "Quadcopter example": "design drone four motor assembly kestrel",

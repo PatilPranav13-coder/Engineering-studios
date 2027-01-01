@@ -154,6 +154,32 @@
 .arm-exports button {
   flex: 1;
 }
+.arm-choices button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  margin: 6px 0;
+  padding: 8px;
+  background: var(--active);
+  color: var(--accent);
+  text-align: left;
+}
+.arm-choices button small {
+  display: block;
+  font-size: 11px;
+  margin-top: 3px;
+  color: var(--muted);
+  white-space: normal;
+}
+.arm-choices button[aria-pressed="true"] {
+  background: var(--base);
+  color: var(--text);
+}
+.arm-choices button:hover:not(:disabled),
+.arm-choices button:focus-visible {
+  outline: 1px solid var(--accent);
+}
 .part-output {
   margin: 12px 0;
   font-size: 12px;

@@ -1,4 +1,6 @@
-import { useState, useRef, useLayoutEffect } from "react";
+import { suggestMount } from "./mounts.ts";
+import { MountChoices } from "./MountChoices.tsx";
+import { useState, useRef, useLayoutEffect, useMemo } from "react";
 import * as I from "lucide-react";
 import { type Item, type Solid, type Project } from "../model.ts";
 import { stepFile, meshFile } from "../service.ts";
@@ -45,7 +47,7 @@ import {
 } from "./study.ts";
 import "./study.css";
 type Props = {
-  guided?: boolean;
+  guided?: "example" | "part";
   project: Project;
   items: Item[];
   selected?: string;
@@ -125,21 +127,23 @@ export function StudyEditor({
     parts.find((q) => q.id === selected) ??
     parts.find((q) => q.visible) ??
     parts[0];
-  const [all, setAll] = useState<Study[]>(() =>
-    project.document.studies?.length
-      ? project.document.studies
-      : first
-        ? [initial(first.id)]
-        : [],
-  );
-  const [index, switchIndex] = useState(0),
+  const [all, setAll] = useState<Study[]>(() => {
+    const saved = project.document.studies ?? [];
+    if (guided === "part" && first) {
+      const arm = initial(first.id, saved.length + 1);
+      arm.name = "Motor arm · 10 N";
+      return [...saved, arm];
+    }
+    return saved.length ? saved : first ? [initial(first.id)] : [];
+  });
+  const [index, switchIndex] = useState(guided === "part" ? all.length - 1 : 0),
     s = all[index],
     part = parts.find((q) => q.id === s?.part);
   const [r, display] = useState<Result>(),
     [busy, progress] = useState(""),
     [message, say] = useState("");
   const [setup, setSetup] = useState(false);
-  const [guide, showGuide] = useState(guided);
+  const [guide, showGuide] = useState(guided ? s?.id : undefined);
   const [pair, setPair] = useState<ArmPair>();
   const currentPair = pairCurrent(pair, all);
   const previous = partner(s, all);
@@ -160,7 +164,7 @@ export function StudyEditor({
     [wire, edges] = useState(true),
     [bc, show] = useState(true);
   const [mode, tool] = useState<Boundary>("Fix"),
-    [highlight, light] = useState(-1);
+    [highlight, light] = useState<number | number[]>(-1);
   const modal = useRef<HTMLDialogElement>(null),
     stopping = useRef(false);
   useLayoutEffect(() => {
@@ -184,9 +188,13 @@ export function StudyEditor({
   const guiding = !!(
     guide &&
     part &&
-    (paired ||
-      (s.id === project.document.studies?.[0]?.id && kind === "static"))
+    (paired ? paired.load.id === guide : s.id === guide && kind === "static")
   );
+  const mount = useMemo(
+    () => (guiding && r && !paired && !q ? suggestMount(r) : undefined),
+    [guiding, r, paired, q],
+  );
+  const canReview = !!(s?.key && s.fixed.length && s.loaded.length);
   const solved = !!(q || r?.flow || r?.thermal || r?.spectrum);
   const [modeIndex, selectMode] = useState(0),
     [animate, play] = useState(false);
@@ -240,7 +248,7 @@ export function StudyEditor({
       play(false);
       say("");
       show(true);
-      edges(true);
+      if (!guiding) edges(true);
     }
   };
   const changed = (i: number) => {
@@ -1337,9 +1345,11 @@ export function StudyEditor({
                   {!paired
                     ? !r
                       ? "Preview the arm to see its mounting faces."
-                      : !ready
-                        ? "Use Fix for the clamped end and Load for the motor holes."
-                        : "The fixed end is green. The four motor holes are orange. Review the motor load below to check the material and force."
+                      : !canReview
+                        ? mount
+                          ? "Check the suggested faces on the right. Hover to preview them in yellow, or use Fix and Load to pick faces yourself."
+                          : "Select Fix and click the clamped faces. Select Load and click the motor mounting faces. Click again to undo a selection."
+                        : "Check the green supports and orange load faces. Review the motor load below to confirm force direction and material."
                     : kind === "modal"
                       ? "The mode shows a pattern of motion. Its size is exaggerated. Return to stress to export the part, then apply and save both studies."
                       : "Check displacement and the mesh warning on the right. If peak stress changes with mesh size, refine before using that value."}
@@ -1348,7 +1358,10 @@ export function StudyEditor({
               <button
                 aria-label="Dismiss guide"
                 title="Dismiss guide"
-                onClick={() => showGuide(false)}
+                onClick={() => {
+                  light(-1);
+                  showGuide(undefined);
+                }}
               >
                 <I.X />
               </button>
@@ -1462,7 +1475,7 @@ export function StudyEditor({
                 </button>
               ) : (
                 <button
-                  disabled={!ready || !!busy}
+                  disabled={!canReview || !!busy}
                   className="fea-primary"
                   onClick={() => setSetup(true)}
                 >
@@ -1484,6 +1497,19 @@ export function StudyEditor({
         <fieldset className="fea-panel" ref={panel} disabled={!!busy}>
           {s && (
             <>
+              {mount && (
+                <MountChoices
+                  mount={mount}
+                  study={s}
+                  light={light}
+                  choose={(faces, role) => {
+                    patch({ [role]: faces });
+                    show(true);
+                    light(-1);
+                    tool("Inspect");
+                  }}
+                />
+              )}
               {part && (
                 <details className="part-output">
                   <summary>Export study part</summary>
@@ -1645,6 +1671,8 @@ export function StudyEditor({
           close={() => setSetup(false)}
           preview={() => {
             setSetup(false);
+            showGuide(s.id);
+            if (panel.current) panel.current.scrollTop = 0;
             if (!r) void run(false);
             else {
               show(true);

@@ -163,8 +163,9 @@ export function ArmCheck({
               Choose <b>Fix</b> and select the faces clamped to the frame.
             </li>
             <li>
-              Choose <b>Load</b> and select the motor mounting faces. Then
-              return to <b>Arm check</b>.
+              Choose <b>Load</b> and select the motor mounting faces. If the
+              suggested faces match your setup, you can select them as a group.
+              Then choose <b>Review motor load</b>.
             </li>
           </ol>
           <div className="arm-buttons">

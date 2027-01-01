@@ -95,6 +95,58 @@ try {
     await page.locator(".tabs>div").last().innerText(),
     /Untitled 2/,
   );
+  await click("Check drone arm");
+  const choices = page.locator(".arm-choices");
+  await choices.waitFor({ timeout: 180000 });
+  assert.match(
+    await choices.innerText(),
+    /3\.2 mm holes on a 16 mm bolt circle/,
+  );
+  const review = page.getByRole("button", {
+    name: "Review motor load",
+    exact: true,
+  });
+  assert.ok(await review.isDisabled());
+  assert.equal(
+    await page.locator(".fea-faces .fixed, .fea-faces .loaded").count(),
+    0,
+  );
+  await click("Fix flat end");
+  assert.ok(await review.isDisabled());
+  await page.getByRole("button", { name: "Load four holes" }).hover();
+  assert.equal(
+    await page
+      .locator(".fea-strip")
+      .getByText("Mesh", { exact: true })
+      .locator("input")
+      .isChecked(),
+    false,
+  );
+  await snap("suggestions");
+  await click("Load four holes");
+  assert.ok(await review.isEnabled());
+  await click("Load four holes");
+  assert.ok(await review.isDisabled());
+  assert.equal(await page.locator(".fea-faces .fixed").count(), 1);
+  await click("Load");
+  await click("Face 10");
+  await choices.getByText("Loaded manually · F10").waitFor();
+  await click("Face 10");
+  await click("Load four holes");
+  assert.deepEqual(await page.locator(".fea-faces .loaded b").allInnerTexts(), [
+    "F9",
+    "F11",
+    "F13",
+    "F14",
+  ]);
+  await snap("accepted");
+  await click("Review motor load");
+  await page
+    .locator(".arm-dialog")
+    .getByText(/shared across F9, F11, F13, F14/)
+    .waitFor();
+  await click("Back");
+  await click("Discard");
   await click("Start screen");
   await click("Design with AI");
   await page.getByLabel("Design instructions").waitFor();
