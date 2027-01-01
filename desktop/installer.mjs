@@ -14,6 +14,7 @@ import { tmpdir } from "node:os";
 import { join, resolve, dirname } from "node:path";
 import { png } from "./icons.mjs";
 import {
+  windowsVersion,
   checksum,
   manifest,
   releaseFeed,
@@ -21,6 +22,7 @@ import {
   verifyTree,
 } from "./distribution.mjs";
 import updates from "./updates.cjs";
+import { buildHelper } from "./build-msix-helper.mjs";
 
 const [mode, ...extra] = process.argv.slice(2);
 if (!["--verify", "--signed"].includes(mode) || extra.length)
@@ -117,9 +119,12 @@ async function buildWindows(temp, artifact) {
     );
     run(sign, "verify", "/pa", "/all", "/tw", file);
   };
+  const helper = join(root, payload, "desktop/DeployMsix.exe");
+  buildHelper(helper);
   if (signed) {
     await tag(root);
     signFile(join(root, executable));
+    signFile(helper);
   }
   await mkdir(join(root, "Assets"));
   for (const [name, size] of [
@@ -134,6 +139,14 @@ async function buildWindows(temp, artifact) {
   );
   run(make, "pack", "/d", root, "/p", artifact, "/o");
   if (signed) signFile(artifact);
+  else
+    run(
+      helper,
+      "--verify-test",
+      artifact,
+      windowsVersion(version),
+      await checksum(artifact),
+    );
   const extracted = join(temp, "expanded");
   run(make, "unpack", "/p", artifact, "/d", extracted, "/o");
   if (!existsSync(join(extracted, "AppxManifest.xml")))

@@ -18,6 +18,7 @@ await mkdir(dir + "/desktop", { recursive: true });
 for (const f of [
   "main.cjs",
   "updates.cjs",
+  "update-windows.cjs",
   "recovery.cjs",
   "preload.cjs",
   "assistant.cjs",

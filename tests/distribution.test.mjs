@@ -19,7 +19,12 @@ const win = {
   arch: "x64",
   packaged: true,
   channel: "signed-stable",
-  msix: { signatureKind: "developer", developmentMode: false },
+  msix: {
+    signatureKind: "developer",
+    developmentMode: false,
+    familyName: "EngineeringStudio.Desktop_abcdefghijklm",
+    version: "1.14.3.0",
+  },
 };
 const mac = {
   platform: "darwin",
@@ -39,8 +44,9 @@ test("Development, portable, unsigned, externally managed and Store builds do no
     { ...win, channel: "preview" },
     { ...win, msix: null },
     ...[
-      { signatureKind: "none" },
-      { signatureKind: "store" },
+      { ...win.msix, signatureKind: "none" },
+      { ...win.msix, signatureKind: "store" },
+      { ...win.msix, familyName: "Other.Desktop_abcdefghijklm" },
       { ...win.msix, appInstallerUri: "https://example.org/feed" },
       { ...win.msix, developmentMode: true },
     ].map((msix) => ({ ...win, msix })),

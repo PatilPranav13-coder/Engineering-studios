@@ -17,7 +17,9 @@ function feed({ platform, arch, packaged, channel, msix }) {
     if (
       !msix ||
       msix.appInstallerUri ||
-      msix.developmentMode ||
+      msix.developmentMode !== false ||
+      !/^EngineeringStudio\.Desktop_[a-z0-9]{13}$/.test(msix.familyName) ||
+      !msix.version ||
       !["developer", "enterprise"].includes(msix.signatureKind)
     )
       return null;
@@ -98,7 +100,11 @@ function desktopUpdater({ app, autoUpdater, dialog, shell }, channel) {
     channel,
     msix,
   });
-  const updater = makeUpdater(autoUpdater, options, app.getPath("userData"));
+  const native =
+    options && process.platform === "win32"
+      ? require("./update-windows.cjs").windowsUpdater(msix)
+      : autoUpdater;
+  const updater = makeUpdater(native, options, app.getPath("userData"));
   const messages = {
     idle: "Check for a stable release when you are ready.",
     checking: "Checking for a newer release…",
