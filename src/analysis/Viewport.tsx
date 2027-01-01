@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { surfaceValue } from "./surface.ts";
 import { RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
 import {
   fmt,
@@ -107,6 +108,9 @@ function paint(canvas: HTMLCanvasElement, props: Props, c: Camera) {
     h = (canvas.height = Math.max(1, Math.round(canvas.clientHeight * res)));
   const ctx = canvas.getContext("2d")!,
     img = ctx.createImageData(w, h);
+  const probe = new Float64Array(w * h);
+  const tensors =
+    !!r.surfaceTensors && (field === "Stress" || field === "Strain");
   const pixels = new Uint32Array(img.data.buffer),
     depth = new Float32Array(w * h).fill(-Infinity),
     hits = new Int32Array(w * h).fill(-1);
@@ -220,15 +224,16 @@ function paint(canvas: HTMLCanvasElement, props: Props, c: Camera) {
         if (distance < depth[idx]) continue;
         depth[idx] = distance;
         hits[idx] = i;
+        probe[idx] = tensors
+          ? surfaceValue(r, i, u, beta, field === "Strain") *
+            (field === "Strain" ? 1e6 : 1)
+          : va + u * vb + beta * vd;
         const base =
           tone ||
           lut[
             Math.max(
               0,
-              Math.min(
-                511,
-                Math.round((511 * (va - low + u * vb + beta * vd)) / max),
-              ),
+              Math.min(511, Math.round((511 * (probe[idx] - low)) / max)),
             )
           ];
         pixels[idx] =
@@ -270,19 +275,18 @@ function paint(canvas: HTMLCanvasElement, props: Props, c: Camera) {
   });
   return (e: React.PointerEvent) => {
     const box = canvas.getBoundingClientRect();
-    return (
-      hits[
-        Math.floor(((e.clientY - box.top) * h) / box.height) * w +
-          Math.floor(((e.clientX - box.left) * w) / box.width)
-      ] ?? -1
-    );
+    const x = Math.floor(((e.clientX - box.left) * w) / box.width),
+      y = Math.floor(((e.clientY - box.top) * h) / box.height);
+    const i = x >= 0 && x < w && y >= 0 && y < h ? y * w + x : -1;
+    return { triangle: hits[i] ?? -1, value: probe[i] ?? 0 };
   };
 }
 export function Viewport(props: Props) {
   const { r, field, boundary } = props;
   const ref = useRef<HTMLCanvasElement>(null);
   const [c, camera] = useState(iso),
-    [over, hover] = useState(-1);
+    [over, hover] = useState(-1),
+    [reading, read] = useState(0);
   const drag = useRef<{
     x: number;
     y: number;
@@ -290,7 +294,9 @@ export function Viewport(props: Props) {
     pan: boolean;
     did: boolean;
   } | null>(null);
-  const hit = useRef<(e: React.PointerEvent) => number>(() => -1);
+  const hit = useRef<
+    (e: React.PointerEvent) => { triangle: number; value: number }
+  >(() => ({ triangle: -1, value: 0 }));
   useLayoutEffect(() => {
     const canvas = ref.current!;
     let frame = 0,
@@ -299,6 +305,7 @@ export function Viewport(props: Props) {
       const factor = props.animate
         ? props.factor * Math.sin(performance.now() * 0.004)
         : props.factor;
+      if (!props.animate) hover(-1);
       hit.current = paint(canvas, { ...props, factor }, c);
     };
     function tick(now: number) {
@@ -372,7 +379,9 @@ export function Viewport(props: Props) {
         onPointerMove={(e) => {
           const d = drag.current;
           if (!d) {
-            hover(hit.current(e));
+            const p = hit.current(e);
+            hover(p.triangle);
+            read(p.value);
             return;
           }
           const x = e.clientX - d.x,
@@ -396,7 +405,7 @@ export function Viewport(props: Props) {
         onPointerLeave={() => hover(-1)}
         onPointerCancel={() => (drag.current = null)}
         onPointerUp={(e) => {
-          const i = hit.current(e);
+          const i = hit.current(e).triangle;
           if (drag.current && !drag.current.did && !drag.current.pan && i >= 0)
             props.pick(r.faceIds[i]);
           drag.current = null;
@@ -423,10 +432,7 @@ export function Viewport(props: Props) {
             fmt(face.area) +
             " mm²" +
             (r.summary || r.thermal || r.spectrum
-              ? " · Surface triangle " +
-                fmt(sample(r, field, over, props.index)) +
-                " " +
-                units[field]
+              ? " · Surface " + fmt(reading) + " " + units[field]
               : " · Centre " + xyz(face.center))
           : (boundary === "Inspect"
               ? "Hover to inspect"

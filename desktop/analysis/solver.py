@@ -21,7 +21,11 @@ def number(v, low, high):
     require(type(v) in (float, int) and math.isfinite(v) and low <= v <= high, "Numeric setting outside supported range.")
     return float(v)
 
-def tessellate(path, h):
+def signature(faces):
+    features = [[f["kind"], *[round(float(v),7) for v in [*f["center"], f["area"]]]] for f in faces]
+    return hashlib.sha256(json.dumps(features).replace("-0.0,", "0.0,").encode()).hexdigest()
+
+def tessellate(path, h, settings):
     import gmsh
     gmsh.initialize([], readConfigFiles=False)
     try:
@@ -54,6 +58,27 @@ def tessellate(path, h):
         option("Mesh.MinimumCirclePoints", 10)
         option("Mesh.Optimize", 1)
         m = gmsh.model.mesh
+        descriptions = [dict(kind=gmsh.model.getType(dim,tag),
+                             center=list(geo.getCenterOfMass(dim,tag)),
+                             area=geo.getMass(dim,tag)) for dim,tag in faces]
+        refinement = settings.get("refine", [])
+        require(isinstance(refinement,list) and len(refinement)<=24,
+                "Select up to 24 faces for local refinement.")
+        if refinement and signature(descriptions)==settings.get("key"):
+            require(all(type(i) is int and 0<=i<len(faces) for i in refinement) and
+                    len(set(refinement))==len(refinement),"Invalid local mesh faces.")
+            require(sum(descriptions[i]["area"] for i in refinement)/h**2 < 1700,
+                    "Refinement covers too much area. Select fewer faces or increase size.")
+            emit("progress", "Refining selected faces to half the global size")
+            field = m.field
+            dist = field.add("Distance")
+            field.setNumbers(dist,"SurfacesList",[faces[i][1] for i in refinement])
+            field.setNumber(dist,"Sampling",40)
+            ramp = field.add("Threshold")
+            for name, value in (("InField",dist),("SizeMin",h/2),("SizeMax",h),
+                                ("DistMin",h/2),("DistMax",2*h)):
+                field.setNumber(ramp,name,value)
+            field.setAsBackgroundMesh(ramp)
         m.generate(3)
         ids, coords, _ = m.getNodes()
         order = np.argsort(ids)
@@ -73,9 +98,7 @@ def tessellate(path, h):
         for dim, tag in faces:
             triangles = indices(m.getElementsByType(2,tag)[1], 3)
             require(len(triangles)>0, "Missing boundary triangles.")
-            center = list(geo.getCenterOfMass(dim,tag))
-            desc = dict(kind=gmsh.model.getType(dim,tag),center=center,area=geo.getMass(dim,tag))
-            patches.append((desc,triangles))
+            patches.append((descriptions[len(patches)],triangles))
         return p,t,patches,volume,float(np.min(quality))
     finally:
         gmsh.finalize()
@@ -224,7 +247,7 @@ def run(a, path):
     from scipy.sparse.csgraph import connected_components
     from scipy.sparse import coo_matrix
     emit("progress", "Reading STEP solid in mm")
-    p,t,patches,volume,quality = tessellate(path, number(a["size"],.0001,1e6))
+    p,t,patches,volume,quality = tessellate(path, number(a["size"],.0001,1e6),a)
     faces = [f for f,_ in patches]
     triangles = np.concatenate([tri for _,tri in patches])
     labels = np.repeat(np.arange(len(patches)),[len(tri) for _,tri in patches])
@@ -238,9 +261,7 @@ def run(a, path):
     mesh_volume = float(np.abs(np.linalg.det(tet[:,1:]-tet[:,:1])).sum()/6)
     error = abs(mesh_volume/volume-1)
     require(error < .10, "Mesh volume differs by at least 10%. Refine the mesh.")
-    # Preserve face order while tolerating insignificant host floating-point differences.
-    features = [[f["kind"], *[round(float(v),7) for v in [*f["center"], f["area"]]]] for f in faces]
-    key = hashlib.sha256(json.dumps(features).replace("-0.0,", "0.0,").encode()).hexdigest()
+    key = signature(faces)
     result = dict(vertices=p.ravel().tolist(),triangles=triangles.ravel().tolist(),faceIds=labels.tolist(),
                   faces=faces,key=key,volume=volume,meshVolume=mesh_volume,quality=quality,elements=len(t),nodes=len(p))
     if a["mode"]=="mesh":
@@ -300,24 +321,59 @@ def run(a, path):
         result["preload"] = dict(residual=balance,reaction=reaction.tolist(),area=load_area)
         return spectrum(a,result,basis,free,K,u)
     emit("progress","Evaluating displacement, strain and stress")
-    # The gradient is affine on a straight quadratic tetrahedron. Its mean is its centroid value.
-    grad = basis.interpolate(u).grad.mean(axis=-1)
-    strain = (grad+grad.swapaxes(0,1))/2
+    # P2 displacement has an affine gradient on these straight tetrahedra.
+    # Evaluate each element at its own four corners (without nodal averaging).
+    # Both the deviatoric norm and the strain spectral norm are convex, so
+    # their element maxima are attained at corners. P1 gradients are constant.
+    if high:
+        vertices = fem.ElementTetP1().doflocs.T.copy()
+        sampling = fem.Basis(m,element,quadrature=(vertices,np.full(4,0.25)))
+        require(np.array_equal(sampling.element_dofs,basis.element_dofs),
+                "Inconsistent displacement degree ordering.")
+        require(np.allclose(sampling.global_coordinates().transpose(1,2,0),tet),
+                "Inconsistent tetrahedron corner ordering.")
+        grad = sampling.interpolate(u).grad
+    else:
+        grad = basis.interpolate(u).grad[:,:,:,:1]
+    strain = (grad + grad.swapaxes(0,1))/2
     stress = linear_stress(lam,mu)(strain)
-    deviator = stress - np.eye(3)[:,:,None]*np.trace(stress)/3
+    deviator = stress - np.eye(3)[:,:,None,None]*np.trace(stress)/3
     mises = np.sqrt(1.5*(deviator**2).sum(axis=(0,1)))
-    principal = np.max(np.abs(np.linalg.eigvalsh(strain.transpose(2,0,1))),axis=1)
+    principal = np.max(np.abs(np.linalg.eigvalsh(strain.transpose(2,3,0,1))),axis=-1)
+    require(np.isfinite(mises).all() and np.isfinite(principal).all(),
+            "Nonfinite stress or strain in the solved mesh.")
     displacement = u[basis.nodal_dofs].T
     magnitudes = np.linalg.norm(u.reshape(-1,3),axis=1)
-    critical = int(np.argmax(mises))
+    def location(field):
+        cell,corner = np.unravel_index(field.argmax(),field.shape)
+        return (tet[cell,corner] if high else tet[cell].mean(axis=0)).tolist()
     outer = m.f2t[0,boundary]
+    if high:
+        # A boundary facet may have different winding from its parent tetrahedron.
+        # Retain the three local strain tensors in the exact display triangle order.
+        indices = (t[outer,None,:] == triangles[:,:,None])
+        require((indices.sum(axis=2)==1).all(),"Inconsistent surface corner ordering.")
+        corner = indices.argmax(axis=2)
+        tensors = strain[[0,1,2,0,1,2],[0,1,2,1,2,0]].transpose(1,2,0)
+        result.update(surfaceTensors=tensors[outer[:,None],corner].ravel().tolist(),
+                      shearModulus=float(mu))
+        face_mises = mises[outer[:,None],corner]
+        face_principal = principal[outer[:,None],corner]
+    else:
+        face_mises = mises[outer]
+        face_principal = principal[outer]
+    tri,local = np.unravel_index(face_mises.argmax(),face_mises.shape)
+    peak = p[triangles[tri,local]] if high else p[triangles[tri]].mean(axis=0)
     summary = dict(dofs=int(basis.N),loadArea=load_area,displacement=float(magnitudes.max()),
                    atDeflection=basis.doflocs[:,int(magnitudes.argmax())*3].tolist(),
-                   stress=float(mises.max()),strain=float(principal.max()),atStress=tet[critical].mean(0).tolist(),
+                   stress=float(mises.max()),strain=float(principal.max()),atStress=location(mises),
+                   atStrain=location(principal),sampling="corners" if high else "constant",
+                   surfaceStress=float(face_mises.max()),atSurfaceStress=peak.tolist(),
+                   surfaceFace=int(labels[tri]),
                    reaction=reaction.tolist(),residual=balance,energy=float(.5*u@rhs),
                    meanLoaded=(np.dot(u,rhs)/np.linalg.norm(force)).item())
-    result.update(summary=summary,offsets=displacement.ravel().tolist(),mises=mises[outer].tolist(),
-                  strain=principal[outer].tolist())
+    result.update(summary=summary,offsets=displacement.ravel().tolist(),mises=face_mises.max(axis=1).tolist(),
+                  strain=face_principal.max(axis=1).tolist())
     return result
 
 if __name__=="__main__":

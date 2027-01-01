@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { Braces, X, Plus, Trash2, Check, Link2, Unlink } from "lucide-react";
 import type { Project } from "./model.ts";
 import {
@@ -56,23 +56,30 @@ export function ParameterManager({
     error = (e as Error).message;
   }
   function update(i: number, delta: Partial<Parameter>) {
-    setParameters(parameters.map((p, k) => (i === k ? { ...p, ...delta } : p)));
+    setParameters((prev) =>
+      prev.map((p, k) => (i === k ? { ...p, ...delta } : p)),
+    );
   }
   function assign(field: string, formula: string) {
     const list = bindings.filter((b) => b.item !== id || b.field !== field);
     if (formula.trim()) list.push({ item: id!, field, formula });
     setBindings(list);
   }
+  // Focus only at the commit which inserts the new row. A deferred animation
+  // callback can otherwise steal focus from the next field as typing begins.
+  const focusNewRow = useRef(false);
+  useLayoutEffect(() => {
+    if (!focusNewRow.current) return;
+    focusNewRow.current = false;
+    modal.current
+      ?.querySelector<HTMLInputElement>(
+        '[aria-label="Parameter name ' + parameters.length + '"]',
+      )
+      ?.focus();
+  }, [parameters.length]);
   function add() {
-    const n = parameters.length;
-    setParameters([...parameters, { name: "", formula: "", unit: "mm" }]);
-    requestAnimationFrame(() =>
-      modal.current
-        ?.querySelector<HTMLInputElement>(
-          '[aria-label="Parameter name ' + (n + 1) + '"]',
-        )
-        ?.focus(),
-    );
+    focusNewRow.current = true;
+    setParameters((prev) => [...prev, { name: "", formula: "", unit: "mm" }]);
   }
   return (
     <dialog

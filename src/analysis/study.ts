@@ -6,11 +6,13 @@ import {
   flowReport,
   verifyFlow,
 } from "./flow.ts";
+import { convergence, convergenceReport, type MeshRun } from "./convergence.ts";
 import { checkSpeedBand, rotorReport, type SpeedBand } from "./rotor.ts";
 import type { Vector } from "../dimensions.ts";
 export type { Vector };
 export type Input = {
   size: number;
+  refine?: number[];
   fixed: number[];
   loaded: number[];
   force: Vector;
@@ -75,6 +77,12 @@ export type Summary = {
   stress: number;
   strain: number;
   atStress: Vector;
+  comparison?: MeshRun[];
+  sampling?: "corners" | "constant";
+  atStrain?: Vector;
+  surfaceStress?: number;
+  atSurfaceStress?: Vector;
+  surfaceFace?: number;
   reaction: Vector;
   residual: number;
   energy: number;
@@ -112,6 +120,8 @@ export type Result = MeshInfo &
     vectors?: number[][];
     offsets?: number[];
     mises?: number[];
+    surfaceTensors?: number[];
+    shearModulus?: number;
     strain?: number[];
   };
 export type Field =
@@ -173,7 +183,18 @@ export function job(s: Study, solve = true): Job {
   const options: Flow | Heat | Dynamics | { mode: "static" | "mesh" } = solve
     ? (s.physics ?? { mode: "static" })
     : { mode: "mesh" };
-  return { ...options, key, size, fixed, loaded, order, force, young, poisson };
+  return {
+    ...options,
+    key,
+    size,
+    fixed,
+    loaded,
+    order,
+    force,
+    young,
+    poisson,
+    ...(s.refine?.length && { refine: s.refine }),
+  };
 }
 export const presets: Record<string, [number, number]> = {
   Aluminium: [69000, 0.33],
@@ -230,6 +251,10 @@ export function verifyStudies(list?: Study[]) {
       !num(s.poisson, -0.95, 0.49) ||
       ![1, 2].includes(s.order) ||
       !vec(s.force, 1e9) ||
+      (s.refine !== undefined &&
+        (!indices(s.refine) ||
+          s.refine.length > 24 ||
+          (!s.key && s.refine.length > 0))) ||
       !indices(s.fixed) ||
       !indices(s.loaded) ||
       s.fixed.some((i) => s.loaded.includes(i)) ||
@@ -351,9 +376,29 @@ export function verifyStudies(list?: Study[]) {
         ].every((v) => num(v, 0)) ||
         !vec(q.reaction) ||
         !vec(q.atStress) ||
+        (q.sampling !== undefined &&
+          (q.sampling !== (s.order === 2 ? "corners" : "constant") ||
+            !vec(q.atStrain!) ||
+            !vec(q.atSurfaceStress!) ||
+            !num(q.surfaceStress!, 0, q.stress) ||
+            !Number.isInteger(q.surfaceFace) ||
+            !num(q.surfaceFace!, 0, 599))) ||
         !vec(q.atDeflection)
       )
         throw Error("Invalid recorded analysis.");
+      if (q.comparison !== undefined) {
+        convergence(q.comparison);
+        const fine = q.comparison[2];
+        if (
+          !q.sampling ||
+          fine.size !== s.size ||
+          fine.displacement !== q.displacement ||
+          fine.stress !== q.stress ||
+          fine.surface !== q.surfaceStress ||
+          fine.elements !== r.elements
+        )
+          throw Error("Mesh comparison disagrees with the stored result.");
+      }
     }
   }
 }
@@ -399,6 +444,14 @@ export function diagnostics(r: Result) {
     notes.push("Mesh volume differs from CAD by over 2%. Refine and compare.");
   if (r.quality < 0.1)
     notes.push("Low element quality. Check the mesh and refine.");
+  if (q?.sampling === "constant")
+    notes.push(
+      "Linear elements give constant stress in each tetrahedron. Use quadratic elements and refine thin sections for bending.",
+    );
+  if (q?.sampling === "corners")
+    notes.push(
+      "Unaveraged element peaks can be mesh-sensitive at constraints, edges and corners. Compare a finer mesh.",
+    );
   if (q && q.strain > 0.01)
     notes.push("Strain exceeds 1%. Check the small-strain assumption.");
   if (r.spectrum?.kind === "buckling" && r.spectrum.values[0] <= 1)
@@ -426,7 +479,9 @@ export function lastLabel(last: NonNullable<Study["last"]>) {
     fmt(last.summary!.displacement) +
     " mm · " +
     fmt(last.summary!.stress) +
-    " MPa"
+    (last.summary!.sampling
+      ? " MPa"
+      : " MPa · legacy centre samples, solve again")
   );
 }
 export function assumptions(mode: StudyType) {
@@ -590,6 +645,7 @@ export function report(project: string, part: string, s: Study, r: Result) {
     "Fixed faces    " + faceList(s.fixed),
     "Loaded faces    " + faceList(s.loaded),
     "Integrated load area [mm²]    " + fmt(q.loadArea),
+    "Half-size refinement faces    " + faceList(s.refine ?? []),
     "Uniform vector traction over all selected faces. All displacement components fixed on supports.",
     ...[...s.fixed, ...s.loaded].map(
       (i) =>
@@ -626,15 +682,34 @@ export function report(project: string, part: string, s: Study, r: Result) {
       "   at " +
       xyz(q.atDeflection),
     "Force-weighted mean displacement along load [mm]    " + fmt(q.meanLoaded),
-    "Peak von Mises stress at element centres [MPa]    " +
+    q.sampling === "corners"
+      ? "Unaveraged element corners. Adjacent elements can have different stresses at the same vertex."
+      : q.sampling === "constant"
+        ? "Constant stress per linear tetrahedron. Locations are representative centres."
+        : "Legacy element-centre samples. Recompute before use.",
+    "Peak von Mises stress [MPa]    " +
       fmt(q.stress) +
       "   at " +
       xyz(q.atStress),
-    "Peak absolute principal strain at element centres [µε]    " +
-      fmt(q.strain * 1e6),
+    ...(q.sampling
+      ? [
+          "Peak surface von Mises [MPa]    " +
+            fmt(q.surfaceStress!) +
+            "   at " +
+            xyz(q.atSurfaceStress!) +
+            "   F" +
+            (q.surfaceFace! + 1),
+        ]
+      : []),
+    "Peak absolute principal strain [µε]    " +
+      fmt(q.strain * 1e6) +
+      (q.atStrain ? "   at " + xyz(q.atStrain) : ""),
     "Reaction [N]    " + xyz(q.reaction),
     "Strain energy [N mm]    " + fmt(q.energy),
     "Relative free residual    " + fmt(q.residual),
+    ...(q.comparison
+      ? convergenceReport(q.comparison)
+      : ["Mesh convergence was not checked."]),
     "",
     "REVIEW",
     ...diagnostics(r),

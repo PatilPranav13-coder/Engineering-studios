@@ -138,6 +138,9 @@ export async function historyTest({
   await button("Add parameter");
   await field("Parameter name 1").fill("Shaft");
   await field("Formula 1").fill("2 cm");
+  assert.equal(await field("Parameter name 1").inputValue(), "Shaft");
+  assert.equal(await field("Formula 1").inputValue(), "2 cm");
+  await params.locator(".var-row output").filter({ hasText: /^20$/ }).waitFor();
   await button("Apply parameters");
   await params.waitFor({ state: "detached" });
   await button("Cylinder");

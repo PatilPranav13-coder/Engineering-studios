@@ -1,6 +1,6 @@
 ENGINEERING STUDIO  /  LINEAR STATIC STUDY
 Kestrel · X4  /  Rear right arm  /  Motor arm · 10 N
-2027-01-01T05:54:36.814Z
+2027-01-01T09:23:05.537Z
 
 MODEL AND INPUTS
 Local axes, mm, N, MPa. One connected solid. Small strain, homogeneous isotropic elasticity.
@@ -9,6 +9,7 @@ Total distributed force [N]    0, 0, 10
 Fixed faces    F8
 Loaded faces    F9, F11, F13, F14
 Integrated load area [mm²]    198.89
+Half-size refinement faces    None
 Uniform vector traction over all selected faces. All displacement components fixed on supports.
 F8  Plane   centroid [mm] 0, 0, 2.5   area [mm²] 25.2
 F9  Cylinder   centroid [mm] 106.72, -8, 2.5   area [mm²] 50.265
@@ -27,13 +28,27 @@ CAD face signature    ed3cc219f13dcf478a50e4ee4d2a2f312e146e6bb8f8d94730a960fe1d
 RESULTS
 Peak displacement at interpolation nodes [mm]    0.54614   at 121.72, 0, 5
 Force-weighted mean displacement along load [mm]    0.4537
-Peak von Mises stress at element centres [MPa]    31.985   at 0.40651, 2.8216, 4.375
-Peak absolute principal strain at element centres [µε]    515.1
+Unaveraged element corners. Adjacent elements can have different stresses at the same vertex.
+Peak von Mises stress [MPa]    58.978   at 0, 2.52, 5
+Peak surface von Mises [MPa]    58.978   at 0, 2.52, 5   F7
+Peak absolute principal strain [µε]    890.86   at 0, 2.52, 5
 Reaction [N]    -1.0029e-9, -6.4673e-10, -10
 Strain energy [N mm]    2.2685
 Relative free residual    1.4587e-8
 
+MESH CONVERGENCE
+Target [mm]    Elements    Max displacement [mm]    Max stress [MPa]    Surface [MPa]
+7.2    1667    0.54394    72.4156    72.4156
+5.4    2137    0.545403    84.9422    84.9422
+4    3267    0.546136    58.9775    58.9775
+Relative changes from the previous mesh, normalized by the finer result
+1 to 2    displacement 0.268205%    stress 14.7472%    surface 14.7472%
+2 to 3    displacement 0.134229%    stress 44.0247%    surface 44.0247%
+Screening thresholds per step    at least 10% more elements, at most 2% displacement change and 5% stress change
+Mesh sensitivity detected. Do not rely on these peaks yet. Refine locally and review supports and sharp corners.
+
 REVIEW
+Unaveraged element peaks can be mesh-sensitive at constraints, edges and corners. Compare a finer mesh.
 Check the assigned material, restraints, load areas and mesh convergence.
 Peak stresses can be singular near constraints or corners. No contacts, yielding, fatigue, gravity or dynamics.
 This analysis cannot certify structural safety or flight readiness.

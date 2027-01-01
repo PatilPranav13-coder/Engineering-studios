@@ -33,7 +33,7 @@ export async function analysisTest({
   const ready = async () => {
     await modal
       .locator(".fea-progress")
-      .waitFor({ state: "hidden", timeout: 190000 });
+      .waitFor({ state: "hidden", timeout: 560000 });
     if (await modal.locator(".fea-msg").count())
       throw Error(await modal.locator(".fea-msg").innerText());
   };
@@ -49,13 +49,24 @@ export async function analysisTest({
   await click("Load");
   for (const k of [9, 11, 13, 14]) await click("Face " + k);
   await page.screenshot({ path: dir + "/arm-mesh.png" });
-  await click("Solve static");
+  await click("Check convergence");
   await ready();
   await modal.locator(".fea-stat").first().waitFor();
   assert.match(await modal.locator(".fea-stat").first().innerText(), /0.546/);
   await click("Stress");
   await field("Deformation").selectOption("10");
   await page.screenshot({ path: dir + "/arm-stress.png" });
+  await click("Export surface CSV");
+  await modal
+    .locator(".fea-msg")
+    .filter({ hasText: "Saved arm.csv" })
+    .waitFor();
+  const rows = (await readFile(dir + "/arm.csv", "utf8"))
+    .trim()
+    .split("\n")
+    .slice(1);
+  const peak = Math.max(...rows.map((row) => Number(row.split(",")[6])));
+  assert.ok(peak > 0);
   await click("Strain");
   await click("Displacement");
   await page.screenshot({
@@ -69,17 +80,33 @@ export async function analysisTest({
   const report = await readFile(dir + "/arm.txt", "utf8");
   assert.match(report, /0.546/);
   assert.match(report, /F14/);
+  assert.match(report, /MESH CONVERGENCE/);
+  assert.match(report, /Unaveraged element corners/);
   await click("Apply studies");
   await shortcut("Shift+s");
   await page.waitForTimeout(650);
   const doc = read(await readFile(dir + "/arm.estudio", "utf8"));
   assert.ok(doc.document.studies[0].last.summary.residual < 1e-5);
+  const q = doc.document.studies[0].last.summary;
+  assert.equal(q.comparison.length, 3);
+  assert.equal(q.sampling, "corners");
+  assert.ok(Math.abs(q.surfaceStress - peak) < 1e-6);
+  console.log(
+    "PASS surface peak, mesh sensitivity report and saved comparison",
+    q.comparison,
+  );
   await shortcut("w");
   await shortcut("o");
   await wait();
   await page.keyboard.press("F6");
   await modal.waitFor();
   await modal.locator(".fea-record").filter({ hasText: "0.546" }).waitFor();
+  await click("Generate mesh");
+  await ready();
+  await field("Refine face").selectOption("7");
+  await click("Generate mesh");
+  await ready();
+  await click("Remove refinement F8");
   await click("Solve static");
   await click("Cancel job");
   await modal.locator(".fea-msg").filter({ hasText: "cancelled" }).waitFor();

@@ -5,6 +5,8 @@ import { stepFile } from "../service.ts";
 import { Campbell } from "./Campbell.tsx";
 import { FlowView, FlowStats } from "./FlowView.tsx";
 import { fluids } from "./flow.ts";
+import { convergence, meshRun, type MeshRun } from "./convergence.ts";
+import { surfaceCsv } from "./surface.ts";
 import { Viewport } from "./Viewport.tsx";
 import {
   type Study,
@@ -94,6 +96,8 @@ const withoutFields = (r: Result) => ({
   summary: undefined,
   offsets: undefined,
   mises: undefined,
+  surfaceTensors: undefined,
+  shearModulus: undefined,
   strain: undefined,
 });
 export function StudyEditor({ project, items, selected, close, apply }: Props) {
@@ -214,6 +218,7 @@ export function StudyEditor({ project, items, selected, close, apply }: Props) {
   const active = !!s && !!part;
   const ready = active && readyForSolve(s);
   const clearFaces = () => ({
+    refine: [],
     fixed: [],
     loaded: [],
     ...(heat && { physics: { ...heat, cooled: [] } }),
@@ -224,6 +229,7 @@ export function StudyEditor({ project, items, selected, close, apply }: Props) {
       !flow && k !== "flow" && kind !== "thermal" && k !== "thermal";
     patch({
       rotor: undefined,
+      refine: [],
       physics: settings(k, s.material),
       ...(k === "flow" && { order: 2 as const }),
       fixed: keepSupports ? s.fixed : [],
@@ -235,7 +241,7 @@ export function StudyEditor({ project, items, selected, close, apply }: Props) {
     selectMode(0);
     scale(1);
   };
-  async function run(solve: boolean) {
+  async function run(solve: boolean, compare = false) {
     if (!active || busy) return;
     stopping.current = false;
     play(false);
@@ -249,9 +255,27 @@ export function StudyEditor({ project, items, selected, close, apply }: Props) {
         items,
       );
       if (stopping.current) return;
-      const result = await window.desktop.study(step, job(s, solve), (p) => {
-        if (!stopping.current) progress(p);
-      });
+      const comparison: MeshRun[] = [];
+      const calculate = async (size: number, label: string) =>
+        window.desktop.study(step, job({ ...s, size }, solve), (p) => {
+          if (!stopping.current) progress(label + p);
+        });
+      if (compare) {
+        if (kind !== "static" || !solve)
+          throw Error("Select static analysis to compare meshes.");
+        for (const multiplier of [1.8, 1.35]) {
+          const size = s.size * multiplier;
+          const result = await calculate(
+            size,
+            "Mesh " + (comparison.length + 1) + "/3 · ",
+          );
+          if (stopping.current) return;
+          comparison.push(meshRun(result, size));
+        }
+      }
+      const result = await calculate(s.size, compare ? "Mesh 3/3 · " : "");
+      if (compare && result.summary)
+        result.summary.comparison = [...comparison, meshRun(result, s.size)];
       if (stopping.current) return;
       const stale = s.key && result.key !== s.key;
       patch(
@@ -495,8 +519,19 @@ export function StudyEditor({ project, items, selected, close, apply }: Props) {
             ? "Peak at " + xyz(q.atDeflection) + " mm"
             : view === "Stress"
               ? "Peak at " + xyz(q.atStress) + " mm"
-              : "Maximum absolute principal strain at element centres"}
+              : q.atStrain
+                ? "Peak at " + xyz(q.atStrain) + " mm"
+                : "Legacy centre strain"}
         </p>
+        {q.comparison && !convergence(q.comparison).stable ? (
+          <p className="fea-warn" role="status">
+            {convergence(q.comparison).message}
+          </p>
+        ) : !q.comparison ? (
+          <p className="fea-warn">
+            Mesh unchecked. Run Check convergence before relying on peak stress.
+          </p>
+        ) : null}
         <label>
           Deformation
           <select
@@ -511,6 +546,63 @@ export function StudyEditor({ project, items, selected, close, apply }: Props) {
             ))}
           </select>
         </label>
+        {q.sampling && (
+          <>
+            <h3>Surface stress</h3>
+            <b>
+              {fmt(q.surfaceStress!)} MPa · F{q.surfaceFace! + 1}
+            </b>
+            <p>
+              At {xyz(q.atSurfaceStress!)} mm ·{" "}
+              {q.sampling === "corners"
+                ? "Unaveraged corners"
+                : "Constant per linear element"}
+            </p>
+            <button
+              className="fea-wide"
+              onClick={async () => {
+                try {
+                  const file = await window.desktop.save(
+                    surfaceCsv(r),
+                    undefined,
+                    "Surface stress",
+                    "csv",
+                  );
+                  if (file) say("Saved " + file.name);
+                } catch (e) {
+                  say(String(e));
+                }
+              }}
+            >
+              Export surface CSV
+            </button>
+          </>
+        )}
+        <h3>Mesh convergence</h3>
+        {q.comparison ? (
+          <>
+            <div className="fea-data">
+              {q.comparison.map((row) => (
+                <div key={row.size} style={{ gridColumn: "1 / -1" }}>
+                  {fmt(row.size)} mm · {row.elements} tets
+                  <br />
+                  {fmt(row.stress)} MPa · {fmt(row.displacement)} mm
+                </div>
+              ))}
+            </div>
+            {convergence(q.comparison).stable && (
+              <p>{convergence(q.comparison).message}</p>
+            )}
+            <p>
+              Limits per step · 5% peak stress, 2% displacement and 10% more
+              elements. See report for all changes.
+            </p>
+          </>
+        ) : (
+          <p>
+            Unchecked. Choose Check convergence before relying on the stress.
+          </p>
+        )}
         <h3>Equilibrium</h3>
         <div className="fea-data">
           <span>Reaction [N]</span>
@@ -816,6 +908,67 @@ export function StudyEditor({ project, items, selected, close, apply }: Props) {
                 <I.Boxes />
                 Generate mesh
               </button>
+              {kind === "static" && (
+                <>
+                  <h3>Local refinement</h3>
+                  <p>
+                    Target {fmt(s.size / 2)} mm near selected faces. Regenerate
+                    the mesh to review the change.
+                  </p>
+                  {r && (
+                    <select
+                      aria-label="Refine face"
+                      className="fea-wide"
+                      value=""
+                      disabled={(s.refine?.length ?? 0) >= 24}
+                      onChange={(e) => {
+                        if (e.target.value !== "")
+                          patch({
+                            refine: [
+                              ...(s.refine ?? []),
+                              Number(e.target.value),
+                            ],
+                          });
+                      }}
+                    >
+                      <option value="">Add face…</option>
+                      {r.faces.map((f, i) => (
+                        <option
+                          key={i}
+                          value={i}
+                          disabled={s.refine?.includes(i)}
+                        >
+                          F{i + 1} · {f.kind} · {fmt(f.area)} mm²
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  <div>
+                    {s.refine?.map((i) => (
+                      <button
+                        key={i}
+                        aria-label={"Remove refinement F" + (i + 1)}
+                        onClick={() =>
+                          patch({ refine: s.refine?.filter((k) => k !== i) })
+                        }
+                      >
+                        F{i + 1} ×
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    className="fea-wide"
+                    disabled={!ready || !!busy}
+                    onClick={() => run(true, true)}
+                  >
+                    Check convergence
+                  </button>
+                  <p>
+                    Runs three static solves, ending at the selected size.
+                    Compares stress and displacement.
+                  </p>
+                </>
+              )}
               {modes && (
                 <label>
                   Modes
@@ -1145,7 +1298,8 @@ export function StudyEditor({ project, items, selected, close, apply }: Props) {
                         !s.loaded.length &&
                         !s.fixed.length &&
                         !heat?.cooled.length &&
-                        !flow?.heated.length
+                        !flow?.heated.length &&
+                        !s.refine?.length
                       }
                       onClick={() => patch(clearFaces())}
                     >

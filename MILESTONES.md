@@ -33,7 +33,7 @@ Version 0.1 delivered the initial desktop foundation. Version 0.2 extends phase 
 
 ## Next milestone
 
-Add fatigue analysis with explicit load histories and material fatigue data. Check damage accumulation against analytical cases and published experiments.
+Prioritise trustworthy offline drone-arm checks. Version 0.14.1 corrects surface stress recovery, adds local refinement and three-mesh comparisons, and includes an independent CalculiX benchmark. Next verify the portable Windows release, arrange trusted signing, add recovery and updates, and simplify the material, motor load, vibration and manufacturing workflow. Defer new simulation types and AI features until those priorities are met.
 
 ## Remaining roadmap
 

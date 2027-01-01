@@ -24,6 +24,13 @@ jobs:
       - run: npm run test:flow
       - run: npm test
       - run: npm run package
+      - name: Select the packaged executable for Windows tests
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $exe = (Get-Item -LiteralPath "release/$version/Engineering Studio-win32-x64/Engineering Studio.exe").FullName
+          "STUDIO_EXE=$exe" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - run: npm run smoke -- --trajectory
       - run: npm run smoke -- --flow
       - run: npm run smoke
@@ -41,3 +48,67 @@ jobs:
         with:
           name: EngineeringStudio-Windows
           path: release/
+          if-no-files-found: error
+  reference:
+    name: Independent beam benchmark
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update -qq && sudo apt-get install -y calculix-ccx libglu1-mesa
+      - run: python -m pip install -r desktop/analysis/requirements.txt
+      - run: python tests/compare_ccx.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: beam-benchmark
+          path: beam-comparison.md
+          if-no-files-found: error
+  preview:
+    name: Windows portable prerelease
+    needs: [test, reference]
+    if: github.event_name == 'push' && github.repository == 'PatilPranav13-coder/Engineering-studios' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[windows-preview-0.14.1]')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: EngineeringStudio-Windows
+          path: package
+      - uses: actions/download-artifact@v4
+        with:
+          name: beam-benchmark
+      - name: Validate and archive the tested app
+        run: |
+          set -euo pipefail
+          cd package/0.14.1
+          folder="Engineering Studio-win32-x64"
+          test -s "$folder/Engineering Studio.exe"
+          test -s "$folder/resources/app/desktop/analysis/python/python.exe"
+          test -s "$folder/resources/app/desktop/analysis/solver.py"
+          test -s "$folder/resources/app/dist/index.html"
+          zip -qr ../../Engineering-Studio-0.14.1-Windows-x64-UNSIGNED.zip "$folder"
+          cd ../..
+          unzip -tq Engineering-Studio-0.14.1-Windows-x64-UNSIGNED.zip
+          sha256sum Engineering-Studio-0.14.1-Windows-x64-UNSIGNED.zip > SHA256SUMS.txt
+      - name: Publish this verified commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cat > notes.md <<'EOF'
+          **Unsigned portable development build for Windows x64.** Windows may warn about the unknown publisher. Follow your organization’s software policies.
+
+          Download the ZIP named UNSIGNED, extract the entire folder and open Engineering Studio.exe. No Node or Python installation is required. Keep all files together. Use the --software launch option for the CPU renderer.
+
+          This preview fixes stress sampling, adds local mesh refinement and compares three meshes. Older stress summaries use element-centre samples. Recompute those studies. The results do not certify a part for use. Check loads, material data and mesh sensitivity against independent measurements.
+
+          EOF
+          cat beam-comparison.md >> notes.md
+          gh release create v0.14.1-preview.1 --target "$GITHUB_SHA" --prerelease --title "Engineering Studio 0.14.1 · Windows x64 · Unsigned preview" --notes-file notes.md Engineering-Studio-0.14.1-Windows-x64-UNSIGNED.zip SHA256SUMS.txt beam-comparison.md

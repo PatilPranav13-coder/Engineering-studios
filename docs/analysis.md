@@ -27,11 +27,17 @@ The [example report](../examples/Kestrel%20arm%20report.txt) records the inputs 
 ## Interpret the plot
 
 - **Displacement** shows nodal displacement magnitude in mm. The numerical peak includes midside interpolation nodes for quadratic elements. The displayed surface uses corner nodes. Deformation scale affects the drawing only. Use Original for the undeformed surface.
-- **von Mises** shows equivalent stress in MPa. **Principal strain** shows the largest absolute principal strain in microstrain. Both use the centre of the tetrahedron adjacent to each displayed triangle. The summary includes interior tetrahedra. A surface plot can omit the global maximum.
+- **von Mises** shows equivalent stress in MPa. **Principal strain** shows the largest absolute principal strain in microstrain. For quadratic elements the solver evaluates each element at all four corners. The surface uses the adjacent element's own strain tensor, with no averaging across discontinuities. The viewer interpolates tensor components before computing the invariants. Linear tetrahedra have constant strain. The summary reports both the whole-mesh maximum and the peak on boundary triangles. Locations are in undeformed local coordinates.
 - **Mesh** toggles triangle edges. The colours show the range from zero to the reported peak. Drag to orbit, Shift-drag or right-drag to pan and scroll to zoom. **Fit** resets the camera.
 - **Equilibrium** gives the summed support reactions and relative residual on free degrees of freedom. The report also includes loaded area, strain energy and mesh quality. An equilibrated solution can still have an inappropriate material, boundary condition or mesh.
 
-![Element-centre stress](arm-stress.png)
+**Export surface CSV** records each surface triangle corner with its face, vertex, local position, von Mises stress and absolute principal strain. A shared vertex can have several values from different elements. Earlier saved summaries are marked as legacy samples. Recompute them before use.
+
+**Local refinement** halves the target size near up to 24 selected faces. Generate the mesh, choose a face under Local refinement and generate again. Gmsh uses a distance field with a transition back to global size over two target lengths. Actual sizes depend on geometry and meshing constraints. A changed face signature invalidates selections.
+
+**Check convergence** runs three static solves at 1.8, 1.35 and 1 times the selected size. Both successive changes must increase the element count by at least 10%, change peak displacement by at most 2% and change both global and surface peak stress by at most 5%. Relative differences use the finer result as denominator. These are screening tolerances. Three similar answers cannot establish that the loads, constraints or discretisation represent a real part. Review peak locations, singularities and independent references. A single solve is labelled unchecked.
+
+![Surface stress](arm-stress.png)
 
 ## Verification
 
@@ -39,16 +45,28 @@ The numerical adapter uses [Gmsh](https://gmsh.info/doc/texinfo/gmsh.html) to me
 
 Run `npm run test:analysis` in a prepared source checkout. The 100 × 10 × 5 mm rectangular benchmark uses a 200,000 MPa modulus. Under 100 N axial force with zero Poisson ratio, the expected stress is 2 MPa and extension is 0.001 mm. The quadratic-element solution agrees to within the test's relative tolerance of 1e−7. For a 10 N transverse force and Poisson ratio 0.3, the slender-beam formula FL³/(3EI) gives 0.160 mm. Loaded-face mean deflection was 0.15868 mm at 5 mm and 0.15895 mm at 3 mm. A solid with a fully clamped face and distributed load differs from the ideal beam assumptions.
 
+For the [cantilever bending reference](https://wp.optics.arizona.edu/optomech/wp-content/uploads/sites/53/2016/08/14-deflections-under-loading-1.pdf#page=10), nominal root stress is 6FL/(bh²) = 24 MPa. With zero Poisson ratio and 5 mm elements the new surface peak was 24.13 MPa. A fully fixed three-dimensional end restrains lateral contraction for nonzero Poisson ratio. Its corner peak can differ from the nominal root value and vary with mesh density. [Sharp elastic corners](https://doc.comsol.com/6.0/doc/com.comsol.help.comsol/COMSOL_ReferenceManual.pdf#page=517) need special scrutiny.
+
+Windows measurements below use Poisson ratio 0.3, a 10 N end-face load and quadratic elements. Mean absolute percentage errors compare top and bottom triangle centroids 15–75 mm from the support to 6F(L−x)/(bh²). The old code assigned the adjacent solid element centre to each surface triangle.
+
+| Target | Samples | Former peak | New peak | Former mean error | New mean error |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 5 mm | 100 | 17.21 MPa | 25.81 MPa | 24.95% | 0.25% |
+| 3 mm | 328 | 18.07 MPa | 26.09 MPa | 24.96% | 0.12% |
+| 2 mm | 730 | 20.53 MPa | 26.66 MPa | 21.04% | 0.04% |
+
+The [independent benchmark](../tests/compare_ccx.py) uses a second mesh and [CalculiX incompatible-mode bricks](https://web.mit.edu/calculix_v2.7/CalculiX/ccx_2.7/doc/ccx/node28.html). Its CI summary records both predictions and the beam reference. The comparison uses tip displacement and mean absolute axial stress in a 10 mm midspan band. It does not validate clamp peaks. On Ubuntu 24.04, install calculix-ccx and libglu1-mesa, install the Python packages from desktop/analysis/requirements.txt and run `python tests/compare_ccx.py`.
+
 Run `node tests/arm-refinement.mjs` for the drone example. Windows results on the same nominal geometry and boundary conditions were as follows.
 
 | Target size | Tetrahedra | Degrees of freedom | Peak displacement | Peak von Mises |
 | --- | ---: | ---: | ---: | ---: |
-| 6 mm | 2,060 | 12,792 | 0.54425 mm | 36.48 MPa |
-| 4 mm | 3,267 | 19,650 | 0.54614 mm | 31.99 MPa |
-| 3 mm | 5,471 | 31,920 | 0.54818 mm | 33.26 MPa |
+| 6 mm | 2,060 | 12,792 | 0.54425 mm | 77.87 MPa |
+| 4 mm | 3,267 | 19,650 | 0.54614 mm | 58.98 MPa |
+| 3 mm | 5,471 | 31,920 | 0.54818 mm | 63.51 MPa |
 
 Deflection changes by under 1% across this range. Peak stress is sensitive to the mesh near the ideal clamp. This comparison does not establish stress convergence. Check real support conditions, select a suitable local mesh and validate the load case independently before using results for design decisions.
 
 ## Limits
 
-One connected solid, one fixed face group and one distributed force vector per study. The mesh uses straight-sided tetrahedra. Loads are static. Contact, bolt preload, gravity, thermal loads, plasticity, large deformation and dynamics are omitted. A project supports 24 studies. Current job limits include 600 faces, 22,000 linear or 8,000 quadratic tetrahedra, 38,000 degrees of freedom and a 180-second solver timeout. Reduce model complexity or increase target element size when necessary. Larger elements can underresolve thin sections and curved features. The solver does not automatically establish convergence.
+One connected solid, one fixed face group and one distributed force vector per study. The mesh uses straight-sided tetrahedra. Loads are static. Contact, bolt preload, gravity, thermal loads, plasticity, large deformation and dynamics are omitted. A project supports 24 studies. Current job limits include 600 faces, 22,000 linear or 8,000 quadratic tetrahedra, 38,000 degrees of freedom and a 180-second solver timeout. Reduce model complexity or increase target element size when necessary. Larger elements can underresolve thin sections and curved features. Mesh sensitivity checks do not estimate the error against a physical part.

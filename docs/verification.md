@@ -23,7 +23,7 @@ Type checking, bundling and **131 automated tests** passed. New tests cover mixe
 The build passed type checking, bundling and all 125 automated tests. The independent solver checks also passed. See the [study guide](analysis.md) for benchmark dimensions, assumptions, mesh sensitivity and limits.
 
 - The axial bar matched the expected extension, stress, strain energy and support reaction. The two bending meshes matched the slender-beam reference within 1%.
-- The Kestrel study used the actual CAD motor arm. Mesh refinement from 6 mm to 3 mm changed peak displacement by less than 1%. The peak equivalent stress varied between 31.99 MPa and 36.48 MPa. It is sensitive to restraints and discretisation.
+- The Kestrel study used the actual CAD motor arm. Mesh refinement from 6 mm to 3 mm changed peak displacement by less than 1%. The peak equivalent stress varied between 58.98 MPa and 77.87 MPa. It is sensitive to restraints and discretisation.
 - Halving the 10 N load halved peak displacement in the 4 mm model within the regression tolerance. The solver rejected incompatible selections and stale face signatures. Cancellation stopped the worker.
 - The desktop workflow assigned faces, solved, switched result fields, exported a report, saved a numerical summary, reopened the study and cancelled another job. A missing transitive NumPy dependency surfaced in the initial packaged launch. The packager now preserves that module and runs an isolated numerical import check.
 
@@ -127,6 +127,6 @@ The tests created and measured geometry, edited dimensions, exercised undo and r
 
 The initial runs exposed ambiguous field labels, an obscured equation preview and a stale transform during vertex selection. The current screenshots and regression tests reflect those fixes.
 
-The Windows executable was also started outside the test harness and reported a responsive bearing flange window. The Mac arm64 and x64 ZIPs passed archive CRC checks, CPU header, symlink and executable-mode checks, and app file comparisons. Neither Mac build has run on macOS. These unsigned builds are intended for local development. No other graphics cards, external STEP readers or simulation solvers have been verified.
+The Windows executable was also started outside the test harness and reported a responsive bearing flange window. The Mac arm64 and x64 ZIPs passed archive CRC checks, CPU header, symlink and executable-mode checks, and app file comparisons. The native macOS workflow runs the application from source. The Windows-assembled ZIPs need separate on-device checks. These unsigned builds are intended for local development. For current stress checks, see the [analysis benchmarks](analysis.md). Broad graphics hardware compatibility remains unverified.
 
 Release archive digests are recorded in `release/SHA256SUMS.txt`.

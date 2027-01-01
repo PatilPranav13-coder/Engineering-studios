@@ -1,3 +1,4 @@
+import { surfaceValue } from "../src/analysis/surface.ts";
 import { startKernel } from "../src/kernel.ts";
 import { buildPart } from "../src/modelling.ts";
 import { solid, read } from "../src/model.ts";
@@ -48,7 +49,20 @@ near(axial.summary.energy, 0.05);
 near(axial.summary.reaction[0], -100);
 assert.equal(axial.offsets.length, axial.vertices.length);
 assert.equal(axial.mises.length, axial.faceIds.length);
-console.log("PASS axial", axial.summary);
+assert.equal(axial.surfaceTensors.length, 18 * axial.faceIds.length);
+near(axial.summary.surfaceStress, 2);
+near(surfaceValue(axial, 1, 0.2, 0.3), 2);
+near(surfaceValue(axial, 1, 0.2, 0.3, true), 1e-5);
+const linear = await task(step, { ...settings, order: 1 });
+assert.equal(linear.summary.sampling, "constant");
+assert.equal(linear.surfaceTensors, undefined);
+near(surfaceValue(linear, 0, 0.2, 0.3), 2);
+const local = await task(step, { ...settings, mode: "mesh", refine: [fixed] });
+const count = (mesh, f) => mesh.faceIds.filter((v) => v === f).length;
+assert.ok(count(local, fixed) > count(preview, fixed) * 1.4);
+assert.equal(count(local, loaded), count(preview, loaded));
+assert.equal(local.key, preview.key);
+console.log("PASS axial and local refinement", axial.summary);
 const compare = [];
 for (const size of [5, 3]) {
   const bend = await task(step, {
@@ -60,6 +74,53 @@ for (const size of [5, 3]) {
   const expected = (10 * 100 ** 3) / (3 * 200000 * ((10 * 5 ** 3) / 12));
   near(bend.summary.meanLoaded, expected, 0.04);
   near(bend.summary.reaction[2], 10);
+  assert.equal(bend.summary.sampling, "corners");
+  near(Math.max(...bend.mises), bend.summary.surfaceStress);
+  // Compare outer fibres to Mc/I away from end constraints and the load patch.
+  const errors = [];
+  for (let i = 0; i < bend.faceIds.length; i++) {
+    const tri = bend.triangles
+      .slice(3 * i, 3 * i + 3)
+      .map((k) => bend.vertices.slice(3 * k, 3 * k + 3));
+    for (const strain of [false, true]) {
+      const peak = Math.max(
+        ...[
+          [0, 0],
+          [1, 0],
+          [0, 1],
+        ].map(([u, v]) => surfaceValue(bend, i, u, v, strain)),
+      );
+      near(peak, (strain ? bend.strain : bend.mises)[i], 1e-6);
+    }
+    const x = tri.reduce((sum, p) => sum + p[0] / 3, 0);
+    if (
+      x < -35 ||
+      x > 25 ||
+      ![0, 5].some((z) => tri.every((p) => Math.abs(p[2] - z) < 1e-7))
+    )
+      continue;
+    const stress = surfaceValue(bend, i, 1 / 3, 1 / 3);
+    errors.push(Math.abs(stress / (0.24 * (50 - x)) - 1));
+  }
+  assert.ok(errors.length > 40 && Math.max(...errors) < 0.05);
+  const mae = errors.reduce((a, b) => a + b, 0) / errors.length;
+  assert.ok(mae < 0.01);
+  if (size === 5) {
+    const clean = await task(step, {
+      ...settings,
+      size,
+      poisson: 0,
+      force: [0, 0, -10],
+    });
+    near(clean.summary.surfaceStress, 24, 0.035);
+  }
+  console.log(
+    "Surface benchmark",
+    size,
+    errors.length,
+    mae,
+    bend.summary.surfaceStress,
+  );
   compare.push({
     size,
     expected,
