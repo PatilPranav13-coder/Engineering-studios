@@ -1,0 +1,167 @@
+.arm-dialog {
+  width: min(735px, 92vw);
+  max-height: 90vh;
+  padding: 22px 24px;
+  color: var(--text);
+  background: var(--bar);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 20px 70px #0006;
+  scrollbar-width: thin;
+}
+.arm-dialog::backdrop {
+  background: #050911aa;
+}
+.arm-title,
+.arm-part,
+.arm-buttons,
+.arm-save,
+.arm-dialog label,
+.arm-pair {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.arm-title > svg.lucide {
+  width: 21px;
+  height: 21px;
+  color: var(--accent);
+}
+.arm-title h2 {
+  font-size: 18px;
+  flex: 1;
+  margin: 0;
+}
+.arm-part {
+  justify-content: space-between;
+  background: var(--active);
+  border-radius: 6px;
+  margin-top: 16px;
+  padding: 10px 12px;
+  color: var(--accent);
+}
+.arm-part strong {
+  overflow-wrap: anywhere;
+}
+.arm-part span {
+  white-space: nowrap;
+}
+.arm-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+}
+.arm-fields section {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.arm-dialog h3 {
+  font-size: 13px;
+  margin: 19px 0 9px;
+}
+.arm-dialog label,
+.arm-dialog p {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.arm-dialog label {
+  justify-content: space-between;
+  margin: 8px 0;
+}
+.arm-dialog input,
+.arm-dialog select {
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 6px 8px;
+  min-width: 0;
+  width: 40%;
+  height: 32px;
+  background: var(--field);
+  color: var(--text);
+}
+.arm-dialog input:focus,
+.arm-dialog select:focus {
+  border-color: var(--accent);
+}
+.arm-dialog select,
+.arm-inputs input {
+  width: 100%;
+}
+.arm-inputs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.arm-inputs label {
+  align-items: stretch;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+.arm-fields summary {
+  font-size: 12px;
+  margin-top: 6px;
+  cursor: pointer;
+  color: var(--accent);
+}
+.arm-save input {
+  flex: 1;
+}
+.arm-dialog .arm-note {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  color: var(--text);
+}
+.arm-buttons {
+  justify-content: flex-end;
+  margin-top: 15px;
+}
+.arm-dialog li {
+  margin: 12px 0;
+}
+.arm-dialog [role="alert"],
+.arm-dialog [role="status"] {
+  color: var(--accent);
+}
+.fea-header .arm-check,
+.arm-pair button {
+  color: var(--accent);
+  background: var(--active);
+}
+.arm-pair {
+  justify-content: space-between;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+.arm-pair strong {
+  color: var(--text);
+}
+.arm-pair .arm-warning {
+  color: #ffa469;
+}
+.light .arm-pair .arm-warning {
+  color: #ac4515;
+}
+.fea-panel .arm-exports {
+  display: flex;
+  gap: 8px;
+}
+.arm-exports button {
+  flex: 1;
+}
+.part-output {
+  margin: 12px 0;
+  font-size: 12px;
+}
+.part-output summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.part-output p {
+  overflow-wrap: anywhere;
+}

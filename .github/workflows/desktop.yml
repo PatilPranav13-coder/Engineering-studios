@@ -32,6 +32,7 @@ jobs:
           $exe = (Get-Item -LiteralPath "release/$version/Engineering Studio-win32-x64/Engineering Studio.exe").FullName
           "STUDIO_EXE=$exe" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - run: node tests/recovery.mjs
+      - run: npm run smoke -- --arm
       - run: npm run smoke -- --trajectory
       - run: npm run smoke -- --flow
       - run: npm run smoke

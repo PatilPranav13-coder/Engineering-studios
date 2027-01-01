@@ -2,6 +2,17 @@
 
 For temperature fields, heat flow, natural frequencies, rotor speed screening and linear stability see the [drone simulation lab](physics.md).
 
+## Check a drone arm from import to export
+
+1. Open **File → Drone arm study** for the Kestrel example. For your own part, use **Import geometry** or model a solid, select it and press **F6**. If the project already has studies, choose a static study or add one and confirm the **Part** selection.
+2. Select **Arm check**. On a new part, use **Set up faces**, then select the clamped faces with **Fix** and the motor mounting faces with **Load**. Return to **Arm check**. Inspect saved selections before reusing them on changed geometry.
+3. Choose a preset or enter measured Young's modulus, Poisson ratio and density. To reuse these values, name the material and choose **Save locally**. The local profile holds up to 60 custom entries. Select a saved entry and open **Manage local material** to remove it. Project files carry the numerical values, independent of the local library. The analysis material does not change the mass assigned to the assembly.
+4. Review all three components of the **total** motor force in part-local coordinates. The Kestrel sample applies +10 N along local Z over four bore walls. A fresh generic study starts with −10 N along local Z. Check the sign, force, blade count and operating range for your own design.
+5. **Run arm check** performs three static solves with quadratic elements and a modal solve at the target size. Both share geometry, supports, elastic properties and any local refinement. The modal study omits motor force, motor mass and damping. The speed sweep flags frequency intersections. A crossing alone predicts neither amplitude nor a safe speed. Cancellation or failure leaves the prior studies intact.
+6. Use **View vibration** and **View stress** to inspect the live results. Check convergence and the individual reports. The bundled case has a mesh-sensitive stress peak at the clamp. Its displacement changes much less. Peak stress remains unreliable for sizing.
+7. **Export study part** writes only the active part in its original, undeformed local geometry. Use **STEP** for CAD solids or **STL** for a triangulated surface. Set the slicer to millimetres. The export excludes the surrounding assembly and the simulated displacement. Check tolerances, interfaces and process requirements separately.
+8. **Apply studies**, then save the project. Reopening shows the recorded summaries. Rerun **Arm check** to regenerate plots. It updates the paired vibration study when available. Editing its material, mesh, support or name separately detaches it so a later check leaves those changes alone.
+
 ## Try the drone arm
 
 Open **File → Drone arm study**, then **Solve static**. The sample is an [editable Kestrel X4 assembly](../examples/Kestrel%20arm%20study.estudio). The study isolates the rear right arm. Green marks a fully restrained face and orange marks the load area. Choose **Faces** to toggle these colours. Select a result to colour the solid, rotate it with the pointer and hover over a surface triangle to read its value.

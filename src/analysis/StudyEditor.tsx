@@ -1,11 +1,21 @@
 import { useState, useRef, useLayoutEffect } from "react";
 import * as I from "lucide-react";
 import { type Item, type Solid, type Project } from "../model.ts";
-import { stepFile } from "../service.ts";
+import { stepFile, meshFile } from "../service.ts";
 import { Campbell } from "./Campbell.tsx";
 import { FlowView, FlowStats } from "./FlowView.tsx";
 import { fluids } from "./flow.ts";
-import { convergence, meshRun, type MeshRun } from "./convergence.ts";
+import { convergence } from "./convergence.ts";
+import { ArmCheck } from "./ArmCheck.tsx";
+import {
+  checkArm,
+  compareMeshes,
+  pairCurrent,
+  partner,
+  type Calculate,
+  type ArmInputs,
+  type ArmPair,
+} from "./arm.ts";
 import { surfaceCsv } from "./surface.ts";
 import { Viewport } from "./Viewport.tsx";
 import {
@@ -119,6 +129,22 @@ export function StudyEditor({ project, items, selected, close, apply }: Props) {
   const [r, display] = useState<Result>(),
     [busy, progress] = useState(""),
     [message, say] = useState("");
+  const [setup, setSetup] = useState(false);
+  const [pair, setPair] = useState<ArmPair>();
+  const currentPair = pairCurrent(pair, all);
+  const previous = partner(s, all);
+  const paired =
+    currentPair &&
+    (s.id === currentPair.load.id || s.id === currentPair.vibration.id)
+      ? currentPair
+      : undefined;
+  const other =
+    paired &&
+    all.find(
+      (t) =>
+        t.id ===
+        (s.id === paired.load.id ? paired.vibration.id : paired.load.id),
+    );
   const [view, setView] = useState<Field>("Displacement"),
     [factor, scale] = useState(1),
     [wire, edges] = useState(true),
@@ -178,7 +204,17 @@ export function StudyEditor({ project, items, selected, close, apply }: Props) {
     setAll((prev) =>
       prev.map((it, i) =>
         i === index
-          ? { ...it, ...(!keep ? { last: undefined } : {}), ...delta }
+          ? {
+              ...it,
+              ...(!keep ? { last: undefined } : {}),
+              ...(it.armSource &&
+              (!keep ||
+                delta.name !== undefined ||
+                ("rotor" in delta && !delta.rotor))
+                ? { armSource: undefined }
+                : {}),
+              ...delta,
+            }
           : it,
       ),
     );
@@ -201,12 +237,38 @@ export function StudyEditor({ project, items, selected, close, apply }: Props) {
     show(true);
     edges(true);
   };
+  function selectStudy(i: number) {
+    changed(i);
+    const next = all[i];
+    if (
+      !currentPair ||
+      (next.id !== currentPair.load.id && next.id !== currentPair.vibration.id)
+    )
+      return;
+    const vibration = next.id === currentPair.vibration.id;
+    const result = vibration ? currentPair.modes : currentPair.stress;
+    display(result);
+    show(false);
+    edges(false);
+    tool("Inspect");
+    scale(vibration ? Math.max(0.01, Math.cbrt(result.volume) * 0.15) : 1);
+    setView(vibration ? "Mode" : "Stress");
+    if (panel.current) panel.current.scrollTop = 0;
+  }
   const add = (copy = false) => {
     if (!first) return;
     const next = initial(first.id, all.length + 1);
     setAll([
       ...all,
-      copy ? { ...s, id: next.id, name: next.name, last: undefined } : next,
+      copy
+        ? {
+            ...s,
+            id: next.id,
+            name: next.name,
+            last: undefined,
+            armSource: undefined,
+          }
+        : next,
     ]);
     changed(all.length);
   };
@@ -241,7 +303,33 @@ export function StudyEditor({ project, items, selected, close, apply }: Props) {
     selectMode(0);
     scale(1);
   };
-  async function run(solve: boolean, compare = false) {
+  function localSolid(body: Solid): Solid {
+    return { ...body, position: [0, 0, 0], rotation: [0, 0, 0] };
+  }
+  async function exportPart(format: "step" | "stl") {
+    if (!part || busy) return;
+    progress("Exporting " + part.name);
+    say("");
+    try {
+      const parts = [localSolid(part)];
+      const data =
+        format === "step"
+          ? await stepFile(parts, items)
+          : await meshFile(parts, items, format);
+      const out = await window.desktop.save(
+        data,
+        undefined,
+        part.name,
+        format === "step" ? true : "stl",
+      );
+      if (out) say("Saved " + out.name + " · local coordinates in mm");
+    } catch (e) {
+      say(String(e));
+    } finally {
+      progress("");
+    }
+  }
+  async function run(solve: boolean, compare = false, arm?: ArmInputs) {
     if (!active || busy) return;
     stopping.current = false;
     play(false);
@@ -250,48 +338,54 @@ export function StudyEditor({ project, items, selected, close, apply }: Props) {
     light(-1);
     try {
       verifyStudies([s]);
-      const step = await stepFile(
-        [{ ...part, position: [0, 0, 0], rotation: [0, 0, 0] }],
-        items,
-      );
+      const step = await stepFile([localSolid(part)], items);
       if (stopping.current) return;
-      const comparison: MeshRun[] = [];
-      const calculate = async (size: number, label: string) =>
-        window.desktop.study(step, job({ ...s, size }, solve), (p) => {
+      const calculate: Calculate = async (request, label) => {
+        if (stopping.current) throw Error("Analysis cancelled.");
+        const result = await window.desktop.study(step, request, (p) => {
           if (!stopping.current) progress(label + p);
         });
-      if (compare) {
-        if (kind !== "static" || !solve)
-          throw Error("Select static analysis to compare meshes.");
-        for (const multiplier of [1.8, 1.35]) {
-          const size = s.size * multiplier;
-          const result = await calculate(
-            size,
-            "Mesh " + (comparison.length + 1) + "/3 · ",
-          );
-          if (stopping.current) return;
-          comparison.push(meshRun(result, size));
-        }
+        if (stopping.current) throw Error("Analysis cancelled.");
+        return result;
+      };
+      let result: Result;
+      let stale = false;
+      if (arm) {
+        const completed = await checkArm(s, arm, calculate);
+        if (stopping.current) return;
+        const next = [...all];
+        next[index] = completed.load;
+        if (previous) {
+          completed.vibration.id = previous.id;
+          next[all.indexOf(previous)] = completed.vibration;
+        } else next.push(completed.vibration);
+        verifyStudies(next);
+        setAll(next);
+        setPair(completed);
+        result = completed.stress;
+      } else {
+        result = compare
+          ? await compareMeshes(s, calculate)
+          : await calculate(job(s, solve), "");
+        if (stopping.current) return;
+        stale = !!s.key && result.key !== s.key;
+        patch(
+          {
+            key: result.key,
+            ...(stale ? { ...clearFaces(), last: undefined } : {}),
+            ...(solve ? { last: recorded(result) } : {}),
+          },
+          true,
+        );
       }
-      const result = await calculate(s.size, compare ? "Mesh 3/3 · " : "");
-      if (compare && result.summary)
-        result.summary.comparison = [...comparison, meshRun(result, s.size)];
-      if (stopping.current) return;
-      const stale = s.key && result.key !== s.key;
-      patch(
-        {
-          key: result.key,
-          ...(stale ? { ...clearFaces(), last: undefined } : {}),
-          ...(solve ? { last: recorded(result) } : {}),
-        },
-        true,
-      );
       display(result);
       scale(
         result.spectrum ? Math.max(0.01, Math.cbrt(result.volume) * 0.15) : 1,
       );
       selectMode(0);
-      setView(heat ? "Temperature" : modes ? "Mode" : "Displacement");
+      setView(
+        arm ? "Stress" : heat ? "Temperature" : modes ? "Mode" : "Displacement",
+      );
       if (panel.current) panel.current.scrollTop = 0;
       show(!solve);
       edges(!solve);
@@ -628,6 +722,16 @@ export function StudyEditor({ project, items, selected, close, apply }: Props) {
         <I.Activity />
         <strong>{studies[kind]}</strong>
         <span>{project.name}</span>
+        {kind === "static" && part && (
+          <button
+            className="arm-check"
+            disabled={!!busy}
+            onClick={() => setSetup(true)}
+          >
+            <I.Plane />
+            Arm check
+          </button>
+        )}
         <button onClick={exportReport} disabled={!solved || !!busy}>
           <I.Download />
           Report
@@ -687,7 +791,7 @@ export function StudyEditor({ project, items, selected, close, apply }: Props) {
               <select
                 aria-label="Study"
                 value={index}
-                onChange={(e) => changed(Number(e.target.value))}
+                onChange={(e) => selectStudy(Number(e.target.value))}
               >
                 {all.map((s, i) => (
                   <option key={s.id} value={i}>
@@ -1122,6 +1226,13 @@ export function StudyEditor({ project, items, selected, close, apply }: Props) {
                   Saved run · {new Date(s.last.date).toLocaleDateString()}
                   <br />
                   {lastLabel(s.last)}
+                  {s.last.summary?.comparison &&
+                    !convergence(s.last.summary.comparison).stable && (
+                      <p className="fea-warn">
+                        Peak stress unresolved. Refine the mesh and check the
+                        supports before using it.
+                      </p>
+                    )}
                   <p>
                     Historical values. Solve to check this model and settings.
                   </p>
@@ -1179,6 +1290,24 @@ export function StudyEditor({ project, items, selected, close, apply }: Props) {
               </>
             )}
           </div>
+          {paired && other && (
+            <div className="arm-pair">
+              <strong>
+                Peak {fmt(paired.stress.summary!.displacement)} mm · Mode 1{" "}
+                {fmt(paired.modes.spectrum!.values[0])} Hz
+              </strong>
+              {!convergence(paired.stress.summary!.comparison!).stable && (
+                <span className="arm-warning">Peak stress unresolved</span>
+              )}
+              <button
+                disabled={!!busy}
+                onClick={() => selectStudy(all.indexOf(other))}
+              >
+                {kind === "modal" ? "View stress" : "View vibration"}
+                <I.ArrowRight />
+              </button>
+            </div>
+          )}
           {r?.flow && mode === "Inspect" ? (
             <FlowView r={r} say={say} />
           ) : r ? (
@@ -1232,7 +1361,9 @@ export function StudyEditor({ project, items, selected, close, apply }: Props) {
             <div className="fea-progress">
               <I.LoaderCircle />
               <span>{busy}</span>
-              <button onClick={stop}>Cancel job</button>
+              {!busy.startsWith("Exporting ") && (
+                <button onClick={stop}>Cancel job</button>
+              )}
             </div>
           )}
           {message && (
@@ -1265,6 +1396,23 @@ export function StudyEditor({ project, items, selected, close, apply }: Props) {
         <fieldset className="fea-panel" ref={panel} disabled={!!busy}>
           {s && (
             <>
+              {part && (
+                <details className="part-output">
+                  <summary>Export study part</summary>
+                  <p>
+                    {part.name} only, in local coordinates (mm). Exports the
+                    undeformed geometry.
+                  </p>
+                  <div className="arm-exports">
+                    <button className="on" onClick={() => exportPart("step")}>
+                      STEP
+                    </button>
+                    <button className="on" onClick={() => exportPart("stl")}>
+                      STL
+                    </button>
+                  </div>
+                </details>
+              )}
               {results}
               <h3>Boundary conditions</h3>
               <div className="fea-tags">
@@ -1375,6 +1523,36 @@ export function StudyEditor({ project, items, selected, close, apply }: Props) {
           )}
         </fieldset>
       </div>
+      {setup && part && (
+        <ArmCheck
+          s={s}
+          part={part.name}
+          blades={prop?.dims.Blades ?? 2}
+          band={previous?.rotor}
+          density={
+            previous?.physics?.mode === "modal" &&
+            s.material === previous.material &&
+            s.young === previous.young &&
+            s.poisson === previous.poisson
+              ? previous.physics.density
+              : undefined
+          }
+          full={!previous && all.length >= 24}
+          close={() => setSetup(false)}
+          preview={() => {
+            setSetup(false);
+            if (!r) void run(false);
+            else {
+              show(true);
+              tool(s.fixed.length ? "Load" : "Fix");
+            }
+          }}
+          submit={(inputs) => {
+            setSetup(false);
+            void run(true, true, inputs);
+          }}
+        />
+      )}
     </dialog>
   );
 }

@@ -8,6 +8,10 @@ The application is a local desktop CAD workbench for Windows and macOS. Open the
 
 [Parameters and history](docs/history.md) · [Editable array](examples/Parametric%20plate%20array.estudio) · [Solid modelling](docs/solids.md) · [Machined plate](examples/Machined%20flange%20plate.estudio) · [Constraint guide](docs/constraints.md) · [Constrained plate](examples/Constrained%20mounting%20plate.estudio) · [Sketching guide](docs/sketch.md) · [Mounting plate](examples/Mounting%20plate.estudio) · [Workspace screenshot](docs/workspace.png) · [Equation Designer screenshot](docs/equation.png) · [Verification](docs/verification.md) · [Equation Designer guide](docs/equations.md) · [Coil layout](examples/Coil%20layout.estudio)
 
+## Check a drone arm offline
+
+In 0.14.3, open **File → Drone arm study → Arm check**. Confirm the material, motor force and speed range. **Run arm check** compares three meshes and solves the first three vibration modes on the same arm. Switch between **View vibration** and **View stress** without solving again. Choose **Export study part** to save the arm alone as STEP or STL. The sample's peak stress changes substantially with the mesh. Review the [workflow and limits](docs/analysis.md) before interpreting the results.
+
 ## Static stress update
 
 **Recompute static studies saved before 0.14.1.** Older results sampled stress at element centres and could understate bending stress. Select **Check convergence** to compare three meshes. The [verification guide](docs/analysis.md) explains the corrected method, local refinement, cantilever tests and limitations.
@@ -35,8 +39,8 @@ On Windows, use `npm.cmd` if PowerShell blocks `npm.ps1`. After setup, `npm run 
 
 ## Local packages
 
-- **Windows x64** — Open `release/0.14.2/Engineering Studio-win32-x64/Engineering Studio.exe`. Keep the directory together. For PCs that fail to initialize a GPU, start the same executable with `--software`.
-- **macOS** — Build on the target Mac to produce a native app under `release/0.14.2`. The macOS CI job packages the app and tests from source. Development bundles are unsigned and macOS may block them. Signing and on-device checks of the bundled archives are pending.
+- **Windows x64** — Open `release/0.14.3/Engineering Studio-win32-x64/Engineering Studio.exe`. Keep the directory together. For PCs that fail to initialize a GPU, start the same executable with `--software`.
+- **macOS** — Build on the target Mac to produce a native app under `release/0.14.3`. The macOS CI job packages the app and tests from source. Development bundles are unsigned and macOS may block them. Signing and on-device checks of the bundled archives are pending.
 
 
 ## Run the drone simulation lab
@@ -95,7 +99,7 @@ Choose **File → Parametric plate array** and select **Plate array**. Click **P
 
 Start a new project. Press **S**, choose **Constrained plate**, then **Finish sketch**. Press **X**, enter a depth of 8 mm and choose **Apply extrude**. Press **B** to access the other solid tools. The [modelling guide](docs/solids.md) covers face and edge picks, adding holes and testing a model after changing its sketch.
 
-After testing the Windows package, run `& .\desktop\shortcut.ps1 -Version 0.14.2` with the corresponding version to install or update the shortcut. The script refuses to replace an unrelated shortcut.
+After testing the Windows package, run `& .\desktop\shortcut.ps1 -Version 0.14.3` with the corresponding version to install or update the shortcut. The script refuses to replace an unrelated shortcut.
 
 ## Try driving dimensions
 

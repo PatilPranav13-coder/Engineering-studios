@@ -102,6 +102,7 @@ export type Study = Input & {
   material: string;
   physics?: Heat | Dynamics | Flow;
   rotor?: SpeedBand;
+  armSource?: string;
   last?: MeshInfo & Outcomes & { date: string };
 };
 export type Result = MeshInfo &
@@ -263,6 +264,8 @@ export function verifyStudies(list?: Study[]) {
       throw Error("Invalid structural study, material or face selection.");
     ids.add(s.id);
     const p = s.physics;
+    if (s.armSource !== undefined && (p?.mode !== "modal" || !uuid(s.armSource) || s.armSource === s.id))
+      throw Error("Invalid source for arm vibration.");
     if (s.rotor !== undefined) {
       if (p?.mode !== "modal")
         throw Error("Speed sweep requires modal analysis.");

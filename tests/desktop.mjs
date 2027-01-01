@@ -145,7 +145,12 @@ try {
     assistantTest({ app, page, dir, button, field, shortcut, wait, software });
   const physics = () =>
     physicsTest({ app, page, dir, button, field, shortcut, wait, software });
-  if (process.argv.includes("--trajectory")) {
+  if (process.argv.includes("--arm")) {
+    await wait();
+    await (
+      await import("./arm-ui.mjs")
+    ).armTest({ app, page, dir, button, field, shortcut, wait });
+  } else if (process.argv.includes("--trajectory")) {
     await wait();
     await (
       await import("./trajectory.mjs")

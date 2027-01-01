@@ -1,5 +1,9 @@
 # Desktop verification
 
+## Engineering Studio 0.14.3 arm check
+
+Run `node --test tests/arm.test.mjs` and, after building, `npm run smoke -- --arm`. Set `STUDIO_EXE` to exercise a packaged executable. The desktop test edits a material, runs a custom 8 N case, switches result fields, exports STEP and STL, reopens the studies, cancels a rerun and imports the STEP into a blank project. It checks single-solid volume and compares displacement and the first natural frequency after reimport. This tests consistency through export and import. The independent solver comparison and physical measurements are separate verification tasks.
+
 ## Engineering Studio 0.14.2 recovery
 
 Run `node --test tests/recovery.test.mjs` for storage tests and `node tests/recovery.mjs` after building for the desktop test. Set `STUDIO_EXE` to a packaged executable to check that installation. The desktop test uses a new temporary profile, saves a box, exercises undo, edits its width twice and creates a second unsaved project. It interrupts only that instance and truncates the latest snapshot. After restart it checks that both projects appear, the 91 mm fallback opens, Save prompts for a separate file, and the original bytes remain unchanged. A final restart checks cleanup after explicit discard. These checks do not simulate disk failure or a power cut during a filesystem flush.
