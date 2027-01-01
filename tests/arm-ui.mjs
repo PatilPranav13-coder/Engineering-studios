@@ -87,7 +87,12 @@ export async function armTest({
   assert.equal(await field("Rotor blades").inputValue(), "2");
   await click("View stress");
   assert.equal(await editor.locator(".fea-stat").first().innerText(), peak);
+  await field("Probe axis").selectOption("1");
+  await probe
+    .getByText(/Probe Y · (Direction changed|Above 2%|No relative comparison)/)
+    .waitFor();
   await field("Probe axis").selectOption("2");
+  await probe.getByText("Probe Z · Within 2%").waitFor();
   await click("Record readings");
   await probe.getByText(/Enter at least one/).waitFor();
   await field("Reading 1").fill("0.4");
@@ -104,6 +109,10 @@ export async function armTest({
   const report = await readFile(file + ".txt", "utf8");
   assert.match(report, /Part-local point XYZ .*119, 0, 5/);
   assert.match(report, /Synthetic UI test/);
+  assert.match(report, /Maximum displacement +Within 2%/);
+  assert.match(report, /Global peak stress +Above 5%/);
+  assert.match(report, /Surface peak stress +Above 5%/);
+  assert.match(report, /Probe Z +Within 2%/);
   await editor.locator(".part-output summary").click();
   for (const ext of ["step", "stl"]) {
     await click(ext.toUpperCase());
@@ -173,6 +182,7 @@ export async function armTest({
   await page.keyboard.press("F6");
   await probe.getByText(/Mean 0.45 mm/).waitFor();
   await probe.getByText(/Historical values/).waitFor();
+  await probe.getByText("Probe Z · Within 2%").waitFor();
   await click("Arm check");
   await setup.getByText(/paired vibration study/).waitFor();
   assert.equal(await field("Max rpm").inputValue(), "10000");

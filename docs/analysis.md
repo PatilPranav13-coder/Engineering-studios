@@ -30,11 +30,24 @@ The picker looks for one rectangular group of four equal cylindrical bore walls 
 7. **Export study part** writes only the active part in its original, undeformed local geometry. Use **STEP** for CAD solids or **STL** for a triangulated surface. Set the slicer to millimetres. The export excludes the surrounding assembly and the simulated displacement. Check tolerances, interfaces and process requirements separately.
 8. **Apply studies**, then save the project. Reopening shows the recorded summaries. Rerun **Arm check** to regenerate plots. It updates the paired vibration study when available. Editing its material, mesh, support or name separately detaches it so a later check leaves those changes alone.
 
+## Read the mesh changes
+
+After **Check convergence** or **Run arm check**, the results show two columns. **1 → 2** compares the coarse and middle meshes. **2 → 3** compares the middle and final meshes. Each number is the absolute change divided by the magnitude of the finer result. Check both columns. A small final change alone can hide an earlier large change.
+
+- **Within 2%** for maximum displacement means that both changes were within the displacement limit. It says nothing about stress.
+- **Above 5%** on either peak stress row means that at least one step exceeded the stress limit. Check where the peak occurs, review the supports and refine locally before using the value.
+- **Inconclusive** appears when either mesh step adds less than 10% more elements or a relative change cannot be evaluated. Check the element counts and refine the part.
+- **Compare axis** checks each signed displacement component at a probe against the 2% limit independently of maximum displacement. **Direction changed** flags opposite signs. A zero finer component has no meaningful relative comparison. The panel displays the absolute change in mm even when the percentage is unavailable. Compare small changes against the resolution of your measurement.
+
+These limits are numerical checks. They do not certify strength, validate a physical test or check convergence of vibration frequencies. **Report** includes the individual checks and all three probe axes. Reopened projects use the stored mesh values and show these checks as historical until you solve again.
+
 ## Compare a displacement measurement
 
 Open **Displacement probe** on the right of a static study. Enter X, Y and Z in part-local mm and choose **Set point**, or preview the mesh and choose **Pick point**. Click the surface to place the amber marker. The click maps to the original part even when deformation is exaggerated. The marker can be visible through the part. Check the coordinates. A point exactly on a curved CAD face may be outside a straight-sided approximation on another mesh. Choose a common point inside the solid or on a flat face. The solver rejects an outside point.
 
 **Solve static** gives signed X, Y and Z displacement. **Check convergence** and **Run arm check** evaluate the same location at three resolutions. The solver interpolates the displacement using the full element basis, including the six additional edge nodes of a quadratic tetrahedron. The viewport colour and hover estimate use the display mesh. The probe evaluates the solution directly. Its selected component can differ from the largest nodal displacement magnitude.
+
+[Open the solved 8 N example](../examples/Kestrel%20X4%20-%20probe.estudio) · [Static report](kestrel-stress.txt) · [Vibration report](kestrel-vibration.txt) · [Corresponding STEP arm](pilot/Participant/Rear%20right%20arm.step)
 
 For the Kestrel example, set the probe to **119, 0, 5 mm**. Choose **Arm check**, aluminium, a total force of **0, 0, 8 N** and the example supports. The final target size is 4 mm. A Windows run produced these values.
 
@@ -44,7 +57,7 @@ For the Kestrel example, set the probe to **119, 0, 5 mm**. Choose **Arm check**
 | 5.4 mm | 0.42297 mm | 0.43632 mm | 67.95 MPa |
 | 4 mm | 0.42337 mm | 0.43691 mm | 47.18 MPa |
 
-The final change in probe Z was about 0.095%. The peak stress changed by about 44%. The point result does not resolve the stress concentration. These are predictions. There are no physical measurements in this table.
+The final change in probe Z was about 0.095%. Probe Y reversed sign close to zero. Its final absolute change was only 0.0000185 mm. A percentage alone is misleading for this component. The peak stress changed by about 44%. The point result does not resolve the stress concentration. These are predictions. There are no physical measurements in this table.
 
 After solving, choose **Compare axis**. Enter one to three signed displacements relative to the unloaded part, in mm, from the same setup. Unused fields stay blank. Zero is a valid reading. Include the specimen, equipment, resolution and setup differences. **Record readings** calculates the arithmetic mean and subtracts the corresponding predicted component from it. A study stores one set. **Replace readings** overwrites that set. Use **Report** before rerunning to keep a separate copy. Rerunning marks previous readings as historical and excludes them from the new comparison. Changing study type or part clears the probe and readings.
 

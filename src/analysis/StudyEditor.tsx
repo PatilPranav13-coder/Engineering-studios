@@ -8,6 +8,7 @@ import { Campbell } from "./Campbell.tsx";
 import { FlowView, FlowStats } from "./FlowView.tsx";
 import { fluids } from "./flow.ts";
 import { convergence } from "./convergence.ts";
+import { MeshReview } from "./MeshReview.tsx";
 import { ArmCheck } from "./ArmCheck.tsx";
 import { ProbePanel } from "./ProbePanel.tsx";
 import {
@@ -178,6 +179,9 @@ export function StudyEditor({
       it.type === "Body" && it.visible && it.kind === "Propeller",
   );
   const q = r?.summary;
+  const pairWarning = paired?.stress.summary?.comparison
+    ? convergence(paired.stress.summary.comparison).warning
+    : "";
   const flow = s?.physics?.mode === "flow" ? s.physics : undefined;
   const heat = s?.physics?.mode === "thermal" ? s.physics : undefined;
   const modes =
@@ -656,15 +660,13 @@ export function StudyEditor({
                 ? "Peak at " + xyz(q.atStrain) + " mm"
                 : "Legacy centre strain"}
         </p>
-        {q.comparison && !convergence(q.comparison).stable ? (
-          <p className="fea-warn" role="status">
-            {convergence(q.comparison).message}
-          </p>
-        ) : !q.comparison ? (
+        {q.comparison ? (
+          <MeshReview rows={q.comparison} />
+        ) : (
           <p className="fea-warn">
             Mesh unchecked. Run Check convergence before relying on peak stress.
           </p>
-        ) : null}
+        )}
         <label>
           Deformation
           <select
@@ -715,17 +717,14 @@ export function StudyEditor({
         {q.comparison ? (
           <>
             <div className="fea-data">
-              {q.comparison.map((row) => (
+              {q.comparison.map((row, i) => (
                 <div key={row.size} style={{ gridColumn: "1 / -1" }}>
-                  {fmt(row.size)} mm · {row.elements} tets
+                  {i + 1} · {fmt(row.size)} mm · {row.elements} tets
                   <br />
                   {fmt(row.stress)} MPa · {fmt(row.displacement)} mm
                 </div>
               ))}
             </div>
-            {convergence(q.comparison).stable && (
-              <p>{convergence(q.comparison).message}</p>
-            )}
             <p>
               Limits per step · 5% peak stress, 2% displacement and 10% more
               elements. See report for all changes.
@@ -1267,13 +1266,9 @@ export function StudyEditor({
                   Saved run · {new Date(s.last.date).toLocaleDateString()}
                   <br />
                   {lastLabel(s.last)}
-                  {s.last.summary?.comparison &&
-                    !convergence(s.last.summary.comparison).stable && (
-                      <p className="fea-warn">
-                        Peak stress unresolved. Refine the mesh and check the
-                        supports before using it.
-                      </p>
-                    )}
+                  {s.last.summary?.comparison && (
+                    <MeshReview rows={s.last.summary.comparison} saved />
+                  )}
                   <p>
                     Historical values. Solve to check this model and settings.
                   </p>
@@ -1352,7 +1347,7 @@ export function StudyEditor({
                         : "Check the green supports and orange load faces. Review the motor load below to confirm force direction and material."
                     : kind === "modal"
                       ? "The mode shows a pattern of motion. Its size is exaggerated. Return to stress to export the part, then apply and save both studies."
-                      : "Check displacement and the mesh warning on the right. If peak stress changes with mesh size, refine before using that value."}
+                      : "Compare the changes on the right. Each column shows a finer mesh. Review any result above its limit before using it."}
                 </p>
               </div>
               <button
@@ -1373,8 +1368,8 @@ export function StudyEditor({
                 Peak {fmt(paired.stress.summary!.displacement)} mm · Mode 1{" "}
                 {fmt(paired.modes.spectrum!.values[0])} Hz
               </strong>
-              {!convergence(paired.stress.summary!.comparison!).stable && (
-                <span className="arm-warning">Peak stress unresolved</span>
+              {pairWarning && (
+                <span className="arm-warning">{pairWarning}</span>
               )}
               <button
                 disabled={!!busy}

@@ -41,31 +41,119 @@ export function convergence(rows: MeshRun[]) {
   )
     throw Error("Invalid mesh comparison.");
   const diff = (x: number, y: number) =>
-    x === y ? 0 : Math.abs(x - y) / Math.max(Math.abs(y), 1e-30);
-  const steps = rows
-    .slice(1)
-    .map((p, i) => ({
-      stress: diff(rows[i].stress, p.stress),
-      surface: diff(rows[i].surface, p.surface),
-      displacement: diff(rows[i].displacement, p.displacement),
-      growth: p.elements / rows[i].elements,
-    }));
+    x === y ? 0 : ratio(Math.abs(x - y), y);
+  const steps = rows.slice(1).map((p, i) => ({
+    stress: diff(rows[i].stress, p.stress),
+    surface: diff(rows[i].surface, p.surface),
+    displacement: diff(rows[i].displacement, p.displacement),
+    growth: p.elements / rows[i].elements,
+  }));
   const distinct = steps.every((p) => p.growth >= 1.1);
-  const stable =
-    distinct &&
-    steps.every(
-      (p) => Math.max(p.stress, p.surface) <= 0.05 && p.displacement <= 0.02,
-    );
+  const checks = {
+    displacement: assess(
+      steps.map((p) => p.displacement),
+      0.02,
+      distinct,
+    ),
+    stress: assess(
+      steps.map((p) => p.stress),
+      0.05,
+      distinct,
+    ),
+    surface: assess(
+      steps.map((p) => p.surface),
+      0.05,
+      distinct,
+    ),
+  };
+  const stressOK = checks.stress.ok && checks.surface.ok;
+  const stable = stressOK && checks.displacement.ok;
+  const warning = !distinct
+    ? "Meshes too similar"
+    : !stressOK
+      ? "Peak stress unresolved"
+      : !checks.displacement.ok
+        ? "Displacement unresolved"
+        : "";
   const message = !distinct
     ? "Inconclusive. The meshes are too similar. Reduce the target size or refine the loaded and fixed faces."
     : stable
-      ? "Within the selected tolerances on two successive mesh changes. This does not establish accuracy."
-      : "Mesh sensitivity detected. Do not rely on these peaks yet. Refine locally and review supports and sharp corners.";
-  return { steps, stable, message };
+      ? "Both changes are within the limits for displacement and stress. This does not establish accuracy."
+      : !stressOK && !checks.displacement.ok
+        ? "Stress and displacement changed too much. Refine the mesh and check how the part is held and loaded."
+        : !stressOK
+          ? "Displacement is within 2% on both steps. Peak stress still varies. Refine near the peak and check the supports."
+          : "Stress is within 5% on both steps. Displacement still varies. Refine the mesh and review the supports.";
+  return { steps, distinct, checks, stable, warning, message };
+}
+
+// Snap only floating-point roundoff at the two screening thresholds.
+function ratio(change: number, finer: number) {
+  const r = change / Math.abs(finer);
+  for (const limit of [0.02, 0.05])
+    if (Math.abs(r - limit) <= 4 * Number.EPSILON) return limit;
+  return r;
+}
+function assess(changes: number[], limit: number, distinct: boolean) {
+  const ok = distinct && changes.every((v) => v <= limit);
+  const status =
+    !distinct || !changes.every(Number.isFinite)
+      ? "Inconclusive"
+      : ok
+        ? "Within " + limit * 100 + "%"
+        : "Above " + limit * 100 + "%";
+  return { ok, changes, limit, status };
+}
+
+// Each component is signed. A zero denominator has no meaningful percentage.
+// Do not use an arbitrary small length to turn it into a passing result.
+export function probeChange(rows: MeshRun[], axis: 0 | 1 | 2) {
+  const { distinct } = convergence(rows);
+  const values = rows.map((row) => row.probe?.[axis]);
+  if (
+    !values.every(
+      (n): n is number => typeof n === "number" && Number.isFinite(n),
+    )
+  )
+    throw Error("Missing probe component.");
+  const absolute = values.slice(1).map((v, i) => Math.abs(values[i] - v));
+  const relative = absolute.map((d, i) =>
+    values[i + 1] === 0 ? undefined : ratio(d, values[i + 1]),
+  );
+  const reversed = values
+    .slice(1)
+    .some((v, i) => (v < 0 && values[i] > 0) || (v > 0 && values[i] < 0));
+  const undefinedRatio = relative.some((v) => !Number.isFinite(v));
+  const ok =
+    distinct &&
+    !reversed &&
+    relative.every((v) => v !== undefined && v <= 0.02);
+  const status = !distinct
+    ? "Meshes too similar"
+    : reversed
+      ? "Direction changed"
+      : undefinedRatio
+        ? "No relative comparison"
+        : ok
+          ? "Within 2%"
+          : "Above 2%";
+  return { absolute, relative, ok, status };
+}
+export function percentChange(ratio: number | undefined) {
+  if (ratio === undefined || !Number.isFinite(ratio)) return "n/a";
+  const n = ratio * 100;
+  if (n > 0 && n < 0.01) return "<0.01%";
+  if (n > 999) return ">999%";
+  const rounded = Number(n.toFixed(2));
+  if ((rounded === 2 || rounded === 5) && n > rounded)
+    return ">" + rounded + "%";
+  return rounded + "%";
 }
 export function convergenceReport(rows: MeshRun[]) {
   const c = convergence(rows);
   const f = (n: number) => String(Number(n.toPrecision(6)));
+  const pct = (n: number | undefined) =>
+    n !== undefined && Number.isFinite(n * 100) ? f(n * 100) + "%" : "n/a";
   return [
     "",
     "MESH CONVERGENCE",
@@ -79,12 +167,48 @@ export function convergenceReport(rows: MeshRun[]) {
     ...c.steps.map((p, i) =>
       [
         i + 1 + " to " + (i + 2),
-        "displacement " + f(p.displacement * 100) + "%",
-        "stress " + f(p.stress * 100) + "%",
-        "surface " + f(p.surface * 100) + "%",
+        "displacement " + pct(p.displacement),
+        "stress " + pct(p.stress),
+        "surface " + pct(p.surface),
       ].join("    "),
     ),
     "Screening thresholds per step    at least 10% more elements, at most 2% displacement change and 5% stress change",
+    ...Object.entries(c.checks).map(
+      ([key, check]) =>
+        ({
+          stress: "Global peak stress",
+          surface: "Surface peak stress",
+          displacement: "Maximum displacement",
+        })[key] +
+        "    " +
+        check.status,
+    ),
     c.message,
+    ...(rows.some((row) => row.probe)
+      ? [
+          "",
+          "PROBE MESH CHANGES",
+          "Each signed component is checked separately from peak motion. Limit 2% per step. A zero finer component has no relative change estimate.",
+          ...([0, 1, 2] as const).map((axis) => {
+            const data = probeChange(rows, axis);
+            return [
+              "Probe " + "XYZ"[axis],
+              data.status,
+              ...data.absolute.map(
+                (d, i) =>
+                  i +
+                  1 +
+                  " to " +
+                  (i + 2) +
+                  "    " +
+                  f(d) +
+                  " mm    " +
+                  pct(data.relative[i]),
+              ),
+            ].join("    ");
+          }),
+          "Near zero, compare the absolute changes in mm with the scale of the measurement.",
+        ]
+      : []),
   ];
 }

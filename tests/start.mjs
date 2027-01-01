@@ -168,6 +168,13 @@ try {
   const guide = page.locator(".arm-guide");
   await guide.getByText(/2 of 3/).waitFor();
   await page.locator(".arm-pair").getByText("Peak stress unresolved").waitFor();
+  const summary = page.locator(".mesh-review");
+  assert.match(await summary.innerText(), /Within 2%/);
+  assert.equal(await summary.getByText("Above 5%", { exact: true }).count(), 2);
+  assert.equal(
+    await summary.evaluate((el) => el.scrollWidth <= el.clientWidth),
+    true,
+  );
   await snap("bending");
   await click("Review vibration");
   await guide.getByText(/3 of 3/).waitFor();

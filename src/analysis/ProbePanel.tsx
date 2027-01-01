@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { type Study, type Vector, fmt } from "./study.ts";
 import { type Observation, comparison } from "./probe.ts";
+import { ProbeReview } from "./MeshReview.tsx";
 import { Crosshair } from "lucide-react";
 
 const axes = ["X", "Y", "Z"];
@@ -136,6 +137,13 @@ export function ProbePanel({
               ))}
             </div>
           )}
+          {q?.comparison ? (
+            <ProbeReview rows={q.comparison} axis={axis} />
+          ) : (
+            <p className="fea-warn">
+              Probe mesh sensitivity unchecked. Run Check convergence.
+            </p>
+          )}
           {live && (
             <form
               key={s.last?.date + "-" + axis + "-" + (a?.run ?? "")}
@@ -214,6 +222,9 @@ export function ProbePanel({
               <p>
                 Measured − predicted <b>{fmt(c.difference, 7)} mm</b>
               </p>
+              {q?.comparison && a.axis !== axis && (
+                <ProbeReview rows={q.comparison} axis={a.axis} />
+              )}
               <p>One point cannot verify peak stress.</p>
             </>
           ) : (

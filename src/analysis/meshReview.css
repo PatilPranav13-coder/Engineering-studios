@@ -1,0 +1,55 @@
+.fea-panel .mesh-review,
+.fea-panel .probe-review {
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  margin: 12px 0;
+}
+.mesh-review table {
+  width: 100%;
+  border-collapse: collapse;
+  line-height: 1.3;
+}
+.mesh-review caption {
+  color: var(--muted);
+  text-align: left;
+  margin-bottom: 5px;
+}
+.mesh-review th,
+.mesh-review td {
+  font-weight: 500;
+  font-size: 11px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+.mesh-review th:first-child {
+  text-align: left;
+}
+.mesh-review thead {
+  color: var(--muted);
+}
+.mesh-review small {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.mesh-review td {
+  white-space: nowrap;
+}
+.fea .fea-panel .fea-warn {
+  color: #ffb572;
+}
+.light .fea .fea-panel .fea-warn {
+  color: #9b4100;
+}
+.probe-review > div {
+  margin-top: 5px;
+  display: flex;
+  justify-content: space-between;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+.probe-review b {
+  font-weight: 500;
+}

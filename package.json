@@ -1,7 +1,7 @@
 {
   "name": "engineering-studio",
   "productName": "Engineering Studio",
-  "version": "0.14.7",
+  "version": "0.14.8",
   "private": true,
   "type": "module",
   "main": "desktop/main.cjs",

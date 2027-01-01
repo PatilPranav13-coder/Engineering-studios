@@ -4,6 +4,8 @@ Version 0.1 delivered the initial desktop foundation. Version 0.2 extends phase 
 
 Version 0.14.5 adds a signed displacement probe and optional measurements. Version 0.14.6 adds a start screen, command search and guided arm example. Version 0.14.7 extends the guide to existing solids with preview and confirmation of motor hole groups and candidate support faces. Physical validation and observed usability sessions are still pending.
 
+Version 0.14.8 reports the two refinement changes separately for displacement, global and surface stress and each signed probe component. It distinguishes a reversal from a missing relative comparison and reports absolute probe changes in mm.
+
 | Phase | Implemented | Verification and limits |
 | --- | --- | --- |
 | 0 · Engineering foundation | Local Git repository, typed document and worker contracts, OCCT integration, automated tests and CI definition | Analytic volumes, through-cut, union, fillet, invalid geometry, transformations and STEP round trip tested. [Hosted checks](https://github.com/PatilPranav13-coder/Engineering-studios/actions) include numerical benchmarks, packaging and desktop tests. |
