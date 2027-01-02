@@ -252,6 +252,54 @@
   background: var(--active);
   overflow-wrap: anywhere;
 }
+.fea-msg details,
+.peak-refine,
+.advanced-results {
+  margin: 9px 0;
+  font-size: 12px;
+}
+.fea-msg summary,
+.advanced-results summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+.fea-msg pre {
+  max-height: 90px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  user-select: text;
+}
+.peak-refine {
+  line-height: 1.5;
+}
+.peak-refine button.fea-wide {
+  margin-top: 6px;
+}
+.fea .fea-face-link {
+  display: inline-flex;
+  width: auto;
+  vertical-align: baseline;
+  min-height: 22px;
+  padding: 2px 4px;
+  font-size: 12px;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.fea .fea-face-link:hover,
+.fea .fea-face-link:focus {
+  background: #f9ba462b;
+  outline: 1px solid #eda332;
+}
+.advanced-results {
+  padding: 10px 0;
+  border-block: 1px solid var(--line);
+}
+.advanced-results summary {
+  padding: 3px 0;
+}
 .fea-progress > svg.lucide {
   animation: fea-spin 1s linear infinite;
 }

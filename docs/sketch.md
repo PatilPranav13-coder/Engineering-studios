@@ -2,6 +2,19 @@
 
 ![Editable mounting plate](sketch.png)
 
+## First plate
+
+Choose **Plate tutorial · 2 min** on the start screen or in **Help**. It opens a new practice project. The time is an estimate.
+
+1. **Rectangle** is ready. Click the two blue targets to draw an 80 × 40 mm outline. You can also use the coordinate button in the guide.
+2. Choose **Circle**, click the hole centre, then click the rim. Repeat for the other hole. Each circle has a radius of 4 mm. These closed loops inside the outline create the holes.
+3. Choose **Finish sketch**. The preview sets **Depth** to 6 mm. Choose **Apply extrude**.
+4. Choose **Export STEP** and save the file. To keep an editable project too, press Ctrl+S on Windows or Cmd+S on Mac.
+
+![Practice plate with two through holes and the export step](first-plate.png)
+
+Outside the tutorial, a new sketch starts with Rectangle and an existing sketch opens with Select. Press Esc to return to Select. If you choose **Extrude** before drawing a profile, choose **Start sketch**. Finishing the sketch returns to the extrusion preview.
+
 ## Draw a mounting plate
 
 1. Start a new project. Press **S** and choose **Mounting plate** to load an editable example, or use the following steps to draw it yourself.

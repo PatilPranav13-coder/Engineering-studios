@@ -17,9 +17,11 @@ import "./meshReview.css";
 export function MeshReview({
   rows,
   saved = false,
+  hideMessage = false,
 }: {
   rows: MeshRun[];
   saved?: boolean;
+  hideMessage?: boolean;
 }) {
   const { checks, distinct, message, stable, warning, steps } =
     convergence(rows);
@@ -68,9 +70,11 @@ export function MeshReview({
           Each step needs at least 10% more elements.
         </p>
       )}
-      <p role="status" className={stable ? "" : "fea-warn"}>
-        {message}
-      </p>
+      {!hideMessage && (
+        <p role="status" className={stable ? "" : "fea-warn"}>
+          {message}
+        </p>
+      )}
     </div>
   );
 }

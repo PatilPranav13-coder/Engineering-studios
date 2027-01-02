@@ -65,7 +65,7 @@ const hint: Partial<Record<Mode, string>> = {
   Slot: "Pick the two end centres",
   Polygon: "Centre, then first vertex",
   Circle: "Centre, then a point on the rim",
-  Rectangle: "Pick opposite corners",
+  Rectangle: "Click two opposite corners to draw a rectangle",
   Polyline: "Add points · Enter to complete",
   Spline: "Add fit points · Enter to complete",
   Trim: "Click the line section to remove",
@@ -109,11 +109,15 @@ function Numeric({
 }
 export function SketchEditor({
   initial,
+  tutorial,
+  endTutorial,
   items,
   apply,
   close,
 }: {
   initial: Sketch;
+  tutorial: boolean;
+  endTutorial: () => void;
   items: Item[];
   apply: (s: Sketch) => Promise<void>;
   close: () => void;
@@ -121,7 +125,9 @@ export function SketchEditor({
   const [s, set] = useState(initial),
     [past, back] = useState<Sketch[]>([]),
     [future, forward] = useState<Sketch[]>([]);
-  const [mode, choose] = useState<Mode>("Select"),
+  const [mode, choose] = useState<Mode>(
+      initial.entities.length ? "Select" : "Rectangle",
+    ),
     [selected, pick] = useState(""),
     [points, pending] = useState<P[]>([]),
     [construction, build] = useState(false);
@@ -148,6 +154,39 @@ export function SketchEditor({
     choice = entities.find((e) => e.id === selected),
     drawing = Object.hasOwn(counts, mode),
     kind = mode as Tool;
+  const lessonPoints: P[][] = [
+    [
+      [-40, -20],
+      [40, 20],
+    ],
+    [
+      [-25, 0],
+      [-21, 0],
+    ],
+    [
+      [25, 0],
+      [29, 0],
+    ],
+  ];
+  const expected = entities.length === 0 ? "Rectangle" : "Circle";
+  const target =
+    tutorial && mode === expected
+      ? lessonPoints[entities.length]?.[points.length]
+      : undefined;
+  const lessonHint =
+    entities.length >= 3
+      ? "Choose Finish sketch to give the plate thickness."
+      : mode !== expected
+        ? "Choose " + expected + " in the left toolbar."
+        : entities.length === 0
+          ? points.length
+            ? "Click the opposite corner to make an 80 × 40 mm plate."
+            : "Click the blue target to place the first corner."
+          : points.length
+            ? "Click the rim to set an 8 mm diameter."
+            : "Click the centre of hole " +
+              entities.length +
+              " on the blue target.";
   const [relations, showRelations] = useState(initial.rules.length > 0);
   const [focus, highlight] = useState<Highlight>();
   const diagnoses = useRef(new WeakMap<Sketch, Diagnosis>());
@@ -387,6 +426,12 @@ export function SketchEditor({
     switchTool("Select", e.id);
   }
   function place(p: P) {
+    if (tutorial && (!target || dist(p, target) > 1e-6 || construction))
+      throw Error(
+        construction
+          ? "Turn off Construction for a solid profile."
+          : "Follow the blue target or choose End tutorial to draw freely.",
+      );
     const ps = [...points, p];
     if (!counts[kind] && ps.length > 512)
       throw Error("Complete the path before adding another point.");
@@ -443,6 +488,8 @@ export function SketchEditor({
   }
   function pointer(e: React.MouseEvent) {
     const p = world(local(e));
+    if (target && dist(p, target) * zoom <= 17)
+      return { p: target, label: "Tutorial" };
     return snaps && drawing && !e.altKey
       ? snap(p, targetsHere, 9 / zoom, grid ? step : 0, points.at(-1))
       : { p, label: "" };
@@ -666,7 +713,13 @@ export function SketchEditor({
         <button onClick={close}>Discard</button>
         <button
           className="sk-finish"
-          disabled={busy || !entities.length || !!points.length || !current}
+          disabled={
+            busy ||
+            !entities.length ||
+            !!points.length ||
+            !current ||
+            (tutorial && entities.length < 3)
+          }
           onClick={async () => {
             checking(true);
             warn("");
@@ -889,6 +942,20 @@ export function SketchEditor({
               )}
             </g>
           )}
+          {target && (
+            <g
+              transform={"translate(" + coord(screen(target)) + ")"}
+              className="plate-target"
+            >
+              <circle
+                r={14}
+                fill="#207af236"
+                stroke="#3996ff"
+                strokeWidth="2"
+              />
+              <circle r={5} fill="#207af2" stroke="white" strokeWidth="1.5" />
+            </g>
+          )}
         </svg>
         <div className="sk-float">
           <button title="Fit sketch (F)" onClick={fit}>
@@ -911,9 +978,19 @@ export function SketchEditor({
         </div>
         <div className={"sk-hint" + (error ? " bad" : "")} role="status">
           {error ||
-            (relations
-              ? "Edit a dimension and press Enter · F to fit"
-              : hint[mode]) ||
+            (tutorial
+              ? lessonHint
+              : relations
+                ? "Edit a dimension and press Enter · F to fit"
+                : mode === "Rectangle" && points.length
+                  ? "Click the opposite corner · Esc to cancel"
+                  : mode === "Select" &&
+                      choice &&
+                      ["Rectangle", "Circle", "Polygon", "Ellipse"].includes(
+                        choice.kind,
+                      )
+                    ? "Edit the dimensions or choose Finish sketch, then Extrude"
+                    : hint[mode]) ||
             "Pick a point or enter coordinates"}
         </div>
       </div>
@@ -933,6 +1010,33 @@ export function SketchEditor({
         </div>
       ) : (
         <div className="sk-right" key={mode + selected}>
+          {tutorial && (
+            <div className="plate-step">
+              <strong>
+                {entities.length
+                  ? "2 / 4 · Add two holes"
+                  : "1 / 4 · Sketch a plate"}
+              </strong>
+              <p>{lessonHint}</p>
+              {target && (
+                <button
+                  className="sk-action"
+                  onClick={() => attempt(() => place(target))}
+                >
+                  Place at {target.join(", ")} mm
+                </button>
+              )}
+              {!target && entities.length < 3 && (
+                <button
+                  className="sk-action"
+                  onClick={() => switchTool(expected)}
+                >
+                  Use {expected}
+                </button>
+              )}
+              <button onClick={endTutorial}>End tutorial</button>
+            </div>
+          )}
           <h4>Profile</h4>
           <button
             className="sk-action"

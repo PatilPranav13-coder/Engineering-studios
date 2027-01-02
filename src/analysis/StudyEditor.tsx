@@ -48,6 +48,7 @@ import {
   readyForSolve,
   type StudyType,
 } from "./study.ts";
+import { analysisMessage } from "./messages.ts";
 import "./study.css";
 type Props = {
   guided?: "example" | "part";
@@ -370,15 +371,24 @@ export function StudyEditor({
       progress("");
     }
   }
-  async function run(solve: boolean, compare = false, arm?: ArmInputs) {
+  async function run(
+    solve: boolean,
+    compare = false,
+    arm?: ArmInputs,
+    refineFace?: number,
+  ) {
     if (!active || busy) return;
+    const source =
+      refineFace === undefined
+        ? s
+        : { ...s, refine: [...(s.refine ?? []), refineFace], last: undefined };
     stopping.current = false;
     play(false);
     progress("Preparing local solid");
     say("");
-    light(-1);
+    light(refineFace ?? -1);
     try {
-      verifyStudies([s]);
+      verifyStudies([source]);
       const step = await stepFile([localSolid(part)], items);
       if (stopping.current) return;
       const calculate: Calculate = async (request, label) => {
@@ -392,7 +402,7 @@ export function StudyEditor({
       let result: Result;
       let stale = false;
       if (arm) {
-        const completed = await checkArm(s, arm, calculate);
+        const completed = await checkArm(source, arm, calculate);
         if (stopping.current) return;
         const next = [...all];
         next[index] = completed.load;
@@ -407,7 +417,7 @@ export function StudyEditor({
       } else {
         result = compare
           ? await (kind === "modal" ? compareFrequencies : compareMeshes)(
-              s,
+              source,
               calculate,
             )
           : await calculate(job(s, solve), "");
@@ -416,6 +426,7 @@ export function StudyEditor({
         patch(
           {
             key: result.key,
+            ...(refineFace !== undefined ? { refine: source.refine } : {}),
             ...(stale ? { ...clearFaces(), last: undefined } : {}),
             ...(solve ? { last: recorded(result) } : {}),
           },
@@ -428,22 +439,31 @@ export function StudyEditor({
       );
       selectMode(0);
       setView(
-        arm ? "Stress" : heat ? "Temperature" : modes ? "Mode" : "Displacement",
+        arm || refineFace !== undefined
+          ? "Stress"
+          : heat
+            ? "Temperature"
+            : modes
+              ? "Mode"
+              : "Displacement",
       );
       if (panel.current) panel.current.scrollTop = 0;
       show(!solve);
       edges(!solve && !guiding);
       tool(solve || (guiding && !stale) ? "Inspect" : "Fix");
+      if (refineFace !== undefined)
+        say(
+          "Refined F" +
+            (refineFace + 1) +
+            " and reran the comparison. Check the new peak and mesh changes.",
+        );
       if (stale)
         say("Part geometry changed. Assign boundary conditions again.");
     } catch (e) {
-      say(
-        stopping.current
-          ? "Analysis cancelled."
-          : String(e).replace(/^.*?Error: /, ""),
-      );
+      say(stopping.current ? "Analysis cancelled." : String(e));
     } finally {
       progress("");
+      light(-1);
       if (stopping.current) say("Analysis cancelled.");
     }
   }
@@ -509,6 +529,47 @@ export function StudyEditor({
   }
   const h = r?.thermal,
     spectrum = r?.spectrum;
+  const notice = analysisMessage(message);
+  const faceLinks = (indices: number[]) =>
+    !r || !indices.length
+      ? faceList(indices)
+      : indices.map((i) => (
+          <button
+            type="button"
+            className="fea-face-link"
+            key={i}
+            aria-label={"Highlight F" + (i + 1)}
+            onMouseEnter={() => light(i)}
+            onMouseLeave={() => light(-1)}
+            onFocus={() => light(i)}
+            onBlur={() => light(-1)}
+            onClick={() => light(i)}
+          >
+            F{i + 1}
+          </button>
+        ));
+  function refinePeak() {
+    if (
+      q?.surfaceFace === undefined ||
+      !r ||
+      !s ||
+      s.refine?.includes(q.surfaceFace)
+    )
+      return;
+    const vibration = paired && all.find((t) => t.id === paired.vibration.id);
+    const inputs: ArmInputs | undefined =
+      vibration?.physics?.mode === "modal" && vibration.rotor
+        ? {
+            material: s.material,
+            young: s.young,
+            poisson: s.poisson,
+            density: vibration.physics.density,
+            force: s.force,
+            rotor: vibration.rotor,
+          }
+        : undefined;
+    void run(true, true, inputs, q.surfaceFace);
+  }
   const results = r?.flow ? (
     <FlowStats q={r.flow} />
   ) : h ? (
@@ -642,12 +703,11 @@ export function StudyEditor({
     q &&
     r && (
       <>
-        <h3>Results</h3>
+        <h3>Peak results</h3>
         {(
           [
             ["Displacement", fmt(q.displacement) + " mm"],
             ["Stress", fmt(q.stress) + " MPa"],
-            ["Strain", fmt(q.strain * 1e6) + " µε"],
           ] as [Field, string][]
         ).map(([k, v]) => (
           <button
@@ -660,13 +720,7 @@ export function StudyEditor({
               light(-1);
             }}
           >
-            <span>
-              {k === "Stress"
-                ? "von Mises"
-                : k === "Strain"
-                  ? "Principal |ε|"
-                  : k}
-            </span>
+            <span>{k === "Stress" ? "Stress · von Mises" : "Deflection"}</span>
             <b>{v}</b>
           </button>
         ))}
@@ -679,13 +733,49 @@ export function StudyEditor({
                 ? "Peak at " + xyz(q.atStrain) + " mm"
                 : "Legacy centre strain"}
         </p>
+        <h3>Can I trust this?</h3>
         {q.comparison ? (
-          <MeshReview rows={q.comparison} />
+          <p className={convergence(q.comparison).stable ? "" : "fea-warn"}>
+            {convergence(q.comparison).message}
+          </p>
         ) : (
           <p className="fea-warn">
             Mesh unchecked. Run Check convergence before relying on peak stress.
           </p>
         )}
+        {q.surfaceFace !== undefined && (
+          <div className="peak-refine">
+            Surface peak {faceLinks([q.surfaceFace])} · {fmt(q.surfaceStress!)}{" "}
+            MPa
+            {s.refine?.includes(q.surfaceFace) ? (
+              <p>
+                This face already uses half-size elements. If the peak still
+                moves, review the support and reduce Size (mm).
+              </p>
+            ) : (s.refine?.length ?? 0) >= 24 ? (
+              <p>Remove a refinement before adding another face.</p>
+            ) : (
+              <>
+                <button
+                  className="fea-wide on"
+                  onMouseEnter={() => light(q.surfaceFace!)}
+                  onMouseLeave={() => light(-1)}
+                  onFocus={() => light(q.surfaceFace!)}
+                  onBlur={() => light(-1)}
+                  onClick={refinePeak}
+                >
+                  Refine here and rerun
+                </button>
+                <p>
+                  Use half-size elements near this face and repeat{" "}
+                  {paired ? "stress and vibration checks" : "the stress check"}.
+                  A sharp clamp can still give an unreliable peak.
+                </p>
+              </>
+            )}
+          </div>
+        )}
+        {q.comparison && <MeshReview rows={q.comparison} hideMessage />}
         <label>
           Deformation
           <select
@@ -703,9 +793,6 @@ export function StudyEditor({
         {q.sampling && (
           <>
             <h3>Surface stress</h3>
-            <b>
-              {fmt(q.surfaceStress!)} MPa · F{q.surfaceFace! + 1}
-            </b>
             <p>
               At {xyz(q.atSurfaceStress!)} mm ·{" "}
               {q.sampling === "corners"
@@ -732,39 +819,54 @@ export function StudyEditor({
             </button>
           </>
         )}
-        <h3>Mesh convergence</h3>
-        {q.comparison ? (
-          <>
-            <div className="fea-data">
-              {q.comparison.map((row, i) => (
-                <div key={row.size} style={{ gridColumn: "1 / -1" }}>
-                  {i + 1} · {fmt(row.size)} mm · {row.elements} tets
-                  <br />
-                  {fmt(row.stress)} MPa · {fmt(row.displacement)} mm
-                </div>
-              ))}
-            </div>
+        <details className="advanced-results">
+          <summary>Advanced</summary>
+          <button
+            aria-label="Strain"
+            className={"fea-stat" + (view === "Strain" ? " on" : "")}
+            onClick={() => {
+              setView("Strain");
+              show(false);
+              light(-1);
+            }}
+          >
+            <span>Principal strain</span>
+            <b>{fmt(q.strain * 1e6)} µε</b>
+          </button>
+          <h3>Mesh convergence</h3>
+          {q.comparison ? (
+            <>
+              <div className="fea-data">
+                {q.comparison.map((row, i) => (
+                  <div key={row.size} style={{ gridColumn: "1 / -1" }}>
+                    {i + 1} · {fmt(row.size)} mm · {row.elements} tets
+                    <br />
+                    {fmt(row.stress)} MPa · {fmt(row.displacement)} mm
+                  </div>
+                ))}
+              </div>
+              <p>
+                Limits per step · 5% peak stress, 2% displacement and 10% more
+                elements. See report for all changes.
+              </p>
+            </>
+          ) : (
             <p>
-              Limits per step · 5% peak stress, 2% displacement and 10% more
-              elements. See report for all changes.
+              Unchecked. Choose Check convergence before relying on the stress.
             </p>
-          </>
-        ) : (
-          <p>
-            Unchecked. Choose Check convergence before relying on the stress.
-          </p>
-        )}
-        <h3>Equilibrium</h3>
-        <div className="fea-data">
-          <span>Reaction [N]</span>
-          <b>{xyz(q.reaction.map((n) => (Math.abs(n) < 1e-8 ? 0 : n)))}</b>
-          <span>Residual</span>
-          <b>{q.residual.toExponential(2)}</b>
-          <span>Strain energy</span>
-          <b>{fmt(q.energy)} N mm</b>
-          <span>Degrees of freedom</span>
-          <b>{q.dofs.toLocaleString()}</b>
-        </div>
+          )}
+          <h3>Equilibrium</h3>
+          <div className="fea-data">
+            <span>Reaction [N]</span>
+            <b>{xyz(q.reaction.map((n) => (Math.abs(n) < 1e-8 ? 0 : n)))}</b>
+            <span>Residual</span>
+            <b>{q.residual.toExponential(2)}</b>
+            <span>Strain energy</span>
+            <b>{fmt(q.energy)} N mm</b>
+            <span>Degrees of freedom</span>
+            <b>{q.dofs.toLocaleString()}</b>
+          </div>
+        </details>
       </>
     )
   );
@@ -1478,7 +1580,13 @@ export function StudyEditor({
           )}
           {message && (
             <div role="status" className="fea-msg">
-              {message}
+              {notice.text}
+              {notice.details && (
+                <details key={notice.details}>
+                  <summary>Technical details</summary>
+                  <pre>{notice.details}</pre>
+                </details>
+              )}
             </div>
           )}
           <div className="fea-bottom">
@@ -1542,6 +1650,7 @@ export function StudyEditor({
                   }}
                 />
               )}
+              {q && results}
               {part && (
                 <details className="part-output">
                   <summary>Export study part</summary>
@@ -1575,27 +1684,27 @@ export function StudyEditor({
                   record={(observation) => patch({ observation }, true)}
                 />
               )}
-              {results}
+              {!q && results}
               <h3>Boundary conditions</h3>
               <div className="fea-tags">
                 <span>{flow ? "Inlet" : heat ? "Temperature" : "Fixed"}</span>
-                <b>{faceList(s.fixed)}</b>
+                <b>{faceLinks(s.fixed)}</b>
                 {kind !== "modal" && (
                   <>
                     <span>{flow ? "Outlet" : heat ? "Heat" : "Loaded"}</span>
-                    <b>{faceList(s.loaded)}</b>
+                    <b>{faceLinks(s.loaded)}</b>
                   </>
                 )}
                 {flow && (
                   <>
                     <span>Heated</span>
-                    <b>{faceList(flow.heated)}</b>
+                    <b>{faceLinks(flow.heated)}</b>
                   </>
                 )}
                 {heat && (
                   <>
                     <span>Convection</span>
-                    <b>{faceList(heat.cooled)}</b>
+                    <b>{faceLinks(heat.cooled)}</b>
                   </>
                 )}
               </div>

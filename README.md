@@ -6,6 +6,10 @@ Engineering-studios is a platform to design models, assemble prototypes and test
 
 ## Start a project
 
+**First time using CAD?** Choose **Plate tutorial · 2 min** on the start screen or in **Help**. Follow the blue targets to draw a plate with two holes, give it thickness and export STEP. [See the tutorial](docs/sketch.md#first-plate).
+
+Engineering Studio runs in a desktop window. Opening the HTML file in a browser skips the desktop services. The public download is still the [older Windows preview](#windows-preview-and-crash-recovery). The tutorial and updated arm tools are in 0.15.0. Signed Windows and Mac installers are pending.
+
 - **New design** opens a blank workspace. Choose **Draw a sketch** or **Add a box** to make your first part.
 - **Open project** resumes a saved design. **Import model** puts STEP, STL or OBJ geometry in a separate project. To add geometry to the current project, use **File → Import STEP, STL or OBJ**.
 - **Design with AI** opens the optional assistant. You can work manually without setting it up.
@@ -36,6 +40,8 @@ Open **File → Drone arm study → Arm check**. Confirm the material, motor for
 [Watch the Kestrel arm check](docs/arm-check.mp4) · [Run the usability pilot](docs/pilot/README.md) · [Contributing](CONTRIBUTING.md)
 
 From version 0.14.5, open **Displacement probe** in the right panel of a static study. Set a location before solving to compare signed motion across meshes. You can record up to three measurements and save the comparison with your project. See [point measurements](docs/analysis.md#compare-a-displacement-measurement).
+
+Choose **Refine here and rerun** to concentrate elements at the marked surface peak and repeat the checks. Hover over a face label to see which area it refers to. The **Advanced** section contains strain and equilibrium details. [See the refinement example](docs/analysis.md#refine-the-marked-peak).
 
 ## Read the mesh changes
 
@@ -76,10 +82,12 @@ npm start
 
 On Windows, use `npm.cmd` if PowerShell blocks `npm.ps1`. After setup, `npm run package` builds for the current operating system and CPU. The generated `release` directory is local. To run a built application with software rendering use `npx --no-install electron . --software`.
 
+Linux x86-64 developers can run the numerical solver from source. On Ubuntu install libGLU (package `libglu1-mesa`) and run `npm run setup:analysis` followed by `npm run test:physics`. This uses the Linux Python runtime in a separate cache. Desktop packaging and support target Windows and macOS.
+
 ## Local packages
 
-- **Windows x64** — Open `release/0.14.10/Engineering Studio-win32-x64/Engineering Studio.exe`. Keep the directory together. For PCs that fail to initialize a GPU, start the same executable with `--software`.
-- **macOS** — Build on the target Mac to produce a native app under `release/0.14.10`. The macOS CI job extracts its ZIP and uses the restored app for desktop tests. Development bundles are unsigned and macOS may block them. Signing, notarization and installation tests on end-user devices are pending.
+- **Windows x64** — Open `release/0.15.0/Engineering Studio-win32-x64/Engineering Studio.exe`. Keep the directory together. For PCs that fail to initialize a GPU, start the same executable with `--software`.
+- **macOS** — Build on the target Mac to produce a native app under `release/0.15.0`. The macOS CI job extracts its ZIP and uses the restored app for desktop tests. Development bundles are unsigned and macOS may block them. Signing, notarization and installation tests on end-user devices are pending.
 
 
 ## Run the drone simulation lab
@@ -138,7 +146,7 @@ Choose **File → Parametric plate array** and select **Plate array**. Click **P
 
 Start a new project. Press **S**, choose **Constrained plate**, then **Finish sketch**. Press **X**, enter a depth of 8 mm and choose **Apply extrude**. Press **B** to access the other solid tools. The [modelling guide](docs/solids.md) covers face and edge picks, adding holes and testing a model after changing its sketch.
 
-After testing the Windows package, run `& .\desktop\shortcut.ps1 -Version 0.14.4` with the corresponding version to install or update the shortcut. The script refuses to replace an unrelated shortcut.
+After testing the Windows package, run `& .\desktop\shortcut.ps1 -Version 0.15.0` with the corresponding version to install or update the shortcut. The script refuses to replace an unrelated shortcut.
 
 ## Try driving dimensions
 
@@ -171,6 +179,8 @@ Create a new project and press **S → Mounting plate → Check profile**. Selec
 | `node tests/experimental.mjs` | Compare steel-beam modes with published measurements and simulation results |
 | `node tests/graphics.mjs` | Check graphics fallback, camera, picking, undo and saved preferences across launches |
 | `node tests/viewport-recovery.mjs` | Interrupt an isolated test renderer and reopen a saved checkpoint in software mode |
+| `node tests/plate-tutorial.mjs` | Draw the plate, check holes and volume after STEP reimport, and test empty Extrude |
+| `node tests/arm-help.mjs` | Verify peak refinement, paired results, face highlighting and missing solver guidance |
 | `node tests/start.mjs` | Check the start screen, STEP import, suggested faces, undo and guided arm check |
 | `npm run smoke -- --arm` | Compare an editable arm with its reimported STEP solid through stress, vibration, measurements and export |
 | `npm run test:analysis` | Check axial extension, bending, actual arm geometry, stale selections and cancellation |

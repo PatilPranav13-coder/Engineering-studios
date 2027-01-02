@@ -72,6 +72,7 @@ import { ViewCube } from "./viewcube.tsx";
 import { Designer, Tree, Properties } from "./panels.tsx";
 import "./style.css";
 import { Home, type StartAction } from "./Home.tsx";
+import { analysisMessage } from "./analysis/messages.ts";
 import { CommandSearch } from "./CommandSearch.tsx";
 import {
   RecoveryDialog,
@@ -177,7 +178,9 @@ function App() {
   const [left, setLeft] = useState(225),
     [right, setRight] = useState(274),
     [consoleOpen, setConsole] = useState(false);
-  const [log, setLog] = useState([
+  const [log, setLog] = useState<
+    Array<{ text: string; error: boolean; time: string; details?: string }>
+  >([
     {
       text: "Opened bearing flange example",
       error: false,
@@ -185,9 +188,13 @@ function App() {
     },
   ]);
   function message(text: string, error = false) {
+    const notice =
+      error && text.includes("invoking remote method")
+        ? analysisMessage(text)
+        : { text };
     setLog((prev) => [
       ...prev.slice(-79),
-      { text, error, time: new Date().toLocaleTimeString() },
+      { ...notice, error, time: new Date().toLocaleTimeString() },
     ]);
   }
   const fail = (error: unknown) =>
@@ -200,6 +207,22 @@ function App() {
   const [dialog, setDialog] = useState("");
   const [designer, setDesigner] = useState<Curve | null | undefined>();
   const [draft, setDraft] = useState<Sketch>();
+  const [lesson, setLesson] = useState<string>();
+  const extrudeNext = useRef<string | undefined>(undefined);
+  function drawProfile(guide = false) {
+    const profile = sketch(
+      guide
+        ? "Plate outline"
+        : "Sketch " + (items.filter((i) => i.type === "Sketch").length + 1),
+    );
+    if (guide) newTab(project("Practice plate"));
+    else closeDesigner();
+    setLesson(guide ? profile.id : undefined);
+    extrudeNext.current = profile.id;
+    setReview(false);
+    setMeasure(false);
+    setDraft(profile);
+  }
   const [preview, setPreview] = useState<Curve>();
   const [feature, setFeature] = useState<FeatureRequest>();
   const [liveBody, showBody] = useState<LiveBody>();
@@ -573,6 +596,10 @@ function App() {
     commitItems(updated, [next.id]);
     fitNext.current = "Isometric";
     setDraft(undefined);
+    if (extrudeNext.current === s.id) {
+      extrudeNext.current = undefined;
+      setFeature({ kind: "Extrude", target: s.id, tutorial: lesson === s.id });
+    }
     message("Applied " + s.name + " · " + s.entities.length + " entities");
   }
   function startDesigner(it?: Curve) {
@@ -674,6 +701,7 @@ function App() {
     return project("Untitled " + n);
   }
   async function start(action: StartAction) {
+    if (action === "tutorial") drawProfile(true);
     if (action === "new") newTab(blankProject());
     if (action === "open" && !(await open())) return;
     if (action === "import") {
@@ -767,6 +795,8 @@ function App() {
       tabs.flatMap((t, i) => (i !== index && t.key ? [t.key] : [])),
     );
     if (!file) return;
+    if (step && lesson && items.some((it) => it.id === lesson))
+      setLesson(undefined);
     if (!step)
       setTabs((old) =>
         old.map((t) =>
@@ -1293,6 +1323,7 @@ function App() {
     Help: [
       cmd("Start screen", () => setHome("menu"), "Ctrl+Home", designing),
       cmd("Workspace guide", () => setDialog("Workspace guide")),
+      cmd("Plate tutorial · 2 min", () => drawProfile(true), "", designing),
       cmd("Keyboard shortcuts", () => setDialog("Keyboard shortcuts")),
       cmd("Software updates", () => native.updates()),
       cmd("About " + productName, () => setDialog("About")),
@@ -1734,6 +1765,34 @@ function App() {
           </div>
         </div>
         <aside className="properties">
+          {lesson &&
+            !designing &&
+            !draft &&
+            items.some(
+              (it) =>
+                it.type === "Body" &&
+                it.kind === "Extrude" &&
+                it.visible &&
+                it.dependencies.includes(lesson),
+            ) && (
+              <div className="plate-export">
+                <strong>4 / 4 · Export your plate</strong>
+                <span>
+                  Save the solid as STEP. Save the project separately to edit it
+                  later.
+                </span>
+                <button
+                  className="action primary"
+                  disabled={busy}
+                  onClick={() => guarded(() => save(true, true))}
+                >
+                  Export STEP
+                </button>
+                <button onClick={() => setLesson(undefined)}>
+                  End tutorial
+                </button>
+              </div>
+            )}
           <div className="split left" onPointerDown={(e) => resize(e, -1)} />
           {review && motion && !designing ? (
             <JointPanel
@@ -1768,6 +1827,7 @@ function App() {
               items={visibleItems}
               ids={ids}
               request={feature}
+              startProfile={() => drawProfile()}
               preview={showBody}
               apply={applyFeature}
               cancel={closeDesigner}
@@ -1881,6 +1941,12 @@ function App() {
             .map((m, i) => (
               <div key={i} className={m.error ? "error" : ""}>
                 {m.time}　{m.text}
+                {m.details && (
+                  <details>
+                    <summary>Technical details</summary>
+                    {m.details}
+                  </details>
+                )}
               </div>
             ))}
         </div>
@@ -2105,7 +2171,13 @@ function App() {
               items.findIndex((v) => v.id === it.id) < items.indexOf(draft),
           )}
           apply={applySketch}
-          close={() => setDraft(undefined)}
+          tutorial={lesson === draft.id}
+          endTutorial={() => setLesson(undefined)}
+          close={() => {
+            extrudeNext.current = undefined;
+            setLesson(undefined);
+            setDraft(undefined);
+          }}
         />
       )}
     </main>

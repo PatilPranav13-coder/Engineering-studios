@@ -1,5 +1,9 @@
 # Desktop verification
 
+## Engineering Studio 0.15.0 first-use checks
+
+`node tests/plate-tutorial.mjs` drives the drawing tools at 1024 × 700, reimports the STEP solid and checks its volume and two cylindrical faces. It also starts from empty Extrude and returns to preview. `node tests/arm-help.mjs` checks the face highlight, Advanced section, paired refinement, and recovery instructions for a simulated missing solver in an isolated process. These are automated tests. The [observation sheet](pilot/Plate-observations.csv) is reserved for actual participants.
+
 ## Engineering Studio 0.14.10 frequency comparison
 
 Run `npm run test:physics` to compare the two lowest beam frequencies with analytical references at each of three mesh sizes. Run `node --test tests/arm.test.mjs` for speed limits, mesh growth, invalid results and interruption at each solve. After building, `npm run smoke -- --arm` checks the numerical [Kestrel case](analysis.md#check-the-speed-range), narrows and restores the speed range, and compares exported frequencies with the saved and reopened study.

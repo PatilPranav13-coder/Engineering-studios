@@ -7,7 +7,11 @@ const { existsSync } = require("node:fs");
 function runtime() {
   const windows = process.platform === "win32";
   const cpu = process.arch === "arm64" ? "aarch64" : "x86_64";
-  const target = windows ? "windows" : "macos";
+  const target = windows
+    ? "windows"
+    : process.platform === "linux"
+      ? "linux"
+      : "macos";
   const bin = windows ? "python.exe" : "bin/python3.11";
   const portable = path.resolve(__dirname, "python", bin);
   if (existsSync(portable)) return portable;
@@ -17,7 +21,7 @@ function runtime() {
       target +
       "-" +
       cpu +
-      "-none",
+      (target === "linux" ? "-gnu" : "-none"),
     bin,
   );
   if (existsSync(development)) return development;

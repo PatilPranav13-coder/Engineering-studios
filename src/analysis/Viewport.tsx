@@ -259,6 +259,52 @@ function paint(canvas: HTMLCanvasElement, props: Props, c: Camera) {
     }
   ctx.putImageData(img, 0, 0);
   ctx.scale(res, res);
+  // Mark the actual sampled corner (or linear face centroid) using the
+  // already deformed screen coordinates of the displayed surface.
+  const peak = r.summary?.atSurfaceStress;
+  if (peak && (field === "Stress" || highlight === r.summary?.surfaceFace)) {
+    let distance = Infinity,
+      x = 0,
+      y = 0;
+    for (let i = 0; i < r.faceIds.length; i++) {
+      if (r.faceIds[i] !== r.summary?.surfaceFace) continue;
+      const indices = [0, 1, 2].map((j) => 3 * r.triangles[3 * i + j]);
+      const groups =
+        r.summary.sampling === "corners" ? indices.map((k) => [k]) : [indices];
+      for (const group of groups) {
+        const mean = (a: ArrayLike<number>, j: number) =>
+          group.reduce((sum, k) => sum + a[k + j], 0) / group.length;
+        const d = peak.reduce(
+          (sum, p, j) => sum + (mean(verts, j) - p) ** 2,
+          0,
+        );
+        if (d < distance) {
+          distance = d;
+          x = mean(v, 0) / res;
+          y = mean(v, 1) / res;
+        }
+      }
+    }
+    if (Number.isFinite(distance)) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x, y, 8, 0, Math.PI * 2);
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = "#162335";
+      ctx.stroke();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#fff";
+      ctx.stroke();
+      const left = Math.max(2, Math.min(w / res - 93, x + 12));
+      const top = Math.max(2, Math.min(h / res - 24, y - 30));
+      ctx.fillStyle = "#162335";
+      ctx.fillRect(left, top, 90, 21);
+      ctx.fillStyle = "#fff";
+      ctx.font = "11px Segoe UI,sans-serif";
+      ctx.fillText("Surface peak", left + 8, top + 14);
+      ctx.restore();
+    }
+  }
   if (study.probe) {
     const pos = study.probe.map(
       (n, i) => n + factor * (r.summary?.probe?.offset[i] ?? 0),

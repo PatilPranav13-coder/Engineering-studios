@@ -17,6 +17,7 @@ export type FeatureRequest = {
   kind: Operation;
   number?: number;
   target?: string;
+  tutorial?: boolean;
 };
 export type LiveBody = { part: Solid; mesh: Display };
 const groups: Record<string, Operation[]> = {
@@ -110,6 +111,7 @@ function candidate(
     0,
     "#89aeda",
   );
+  if (request.tutorial && k === "Extrude") part.dims.Depth = 6;
   const picked = ids
     .map((id) => items.find((i) => i.id === id)!)
     .filter(Boolean);
@@ -137,6 +139,7 @@ function candidate(
 }
 export function FeaturePanel({
   request,
+  startProfile,
   items,
   ids,
   preview,
@@ -144,6 +147,7 @@ export function FeaturePanel({
   cancel,
 }: {
   request: FeatureRequest;
+  startProfile: () => void;
   items: Item[];
   ids: string[];
   preview: (p?: LiveBody) => void;
@@ -160,10 +164,12 @@ export function FeaturePanel({
   const [fields, write] = useState<Record<string, string>>({});
   const status = state?.part === part ? state : undefined;
   const inputs = roles(kind);
+  const needsSketch = kind === "Extrude" && !part.dependencies[0];
   const labels = inputs.map((role) => items.filter((i) => accepts(i, role)));
   useEffect(() => {
     let live = true;
     preview(undefined);
+    if (needsSketch) return;
     const timer = setTimeout(async () => {
       try {
         if (part.dependencies.includes(""))
@@ -228,101 +234,129 @@ export function FeaturePanel({
             </optgroup>
           ))}
         </select>
-        <p>{hints[kind]}</p>
-        {inputs.length > 0 && <h4>Inputs</h4>}
-        {inputs.map((role, i) => (
-          <label className="feature-input" key={role}>
-            {role}
-            <select
-              aria-label={role + " input"}
-              value={part.dependencies[i]}
-              onChange={(e) => {
-                const deps = [...part.dependencies];
-                deps[i] = e.target.value;
-                set({ ...part, dependencies: deps });
-              }}
-            >
-              <option value="">Choose {role.toLowerCase()}…</option>
-              {labels[i].map((it) => (
-                <option value={it.id} key={it.id}>
-                  {it.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        ))}
-        {!!Object.keys(part.dims).length && <h4>Parameters</h4>}
-        {Object.entries(part.dims).map(([name, n]) => (
-          <label className="field" key={name}>
-            <span>{name}</span>
-            {axisIndex(kind, name) ? (
-              <select
-                aria-label={"Feature " + name}
-                value={n}
-                onChange={(e) => dimension(name, e.target.value)}
-              >
-                {["X", "Y", "Z"].map((a, i) => (
-                  <option value={i} key={a}>
-                    {a}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <div>
-                <input
-                  aria-label={"Feature " + name}
-                  type="number"
-                  step="any"
-                  value={fields[name] ?? String(n)}
-                  onChange={(e) => dimension(name, e.target.value)}
-                />
-                <small>{unitsFor(kind, name)}</small>
-              </div>
-            )}
-          </label>
-        ))}
-        {part.dims.Face !== undefined && (
-          <p>
-            Face numbers refer to the source topology. Check the preview after
-            changing the source.
-          </p>
+        {request.tutorial && kind === "Extrude" && (
+          <div className="plate-step">
+            <strong>3 / 4 · Make it solid</strong>
+            <p>
+              Depth sets the thickness. Keep 6 mm or try a different value.
+              Check the preview, then choose Apply extrude.
+            </p>
+          </div>
         )}
-        {part.dependencies.length > 0 && part.kind !== "Instance" && (
-          <p>Applying hides the inputs and keeps them linked to the result.</p>
-        )}
-      </div>
-      <div
-        role="status"
-        className={"feature-report" + (status?.error ? " problem" : "")}
-      >
-        {status?.mesh ? (
-          <>
-            <strong>
-              <CircleCheck />
-              Valid solid preview
-            </strong>
-            <div className="stat">
-              Volume<b>{fmt(status.mesh.volume)} mm³</b>
-            </div>
-            <div className="stat">
-              Area<b>{fmt(status.mesh.area)} mm²</b>
-            </div>
-          </>
-        ) : status?.error ? (
-          <>
-            <strong>
-              <CircleAlert />
-              Cannot build feature
-            </strong>
-            {status.error}
-          </>
+        {needsSketch ? (
+          <div className="plate-step">
+            <strong>Draw a closed shape first</strong>
+            <p>
+              Try a rectangle or a circle. Finish your sketch to return here and
+              give it thickness.
+            </p>
+            <button className="action primary" onClick={startProfile}>
+              Start sketch
+            </button>
+          </div>
         ) : (
-          <strong>
-            <Box />
-            Building preview…
-          </strong>
+          <>
+            <p>{hints[kind]}</p>
+            {inputs.length > 0 && <h4>Inputs</h4>}
+            {inputs.map((role, i) => (
+              <label className="feature-input" key={role}>
+                {role}
+                <select
+                  aria-label={role + " input"}
+                  value={part.dependencies[i]}
+                  onChange={(e) => {
+                    const deps = [...part.dependencies];
+                    deps[i] = e.target.value;
+                    set({ ...part, dependencies: deps });
+                  }}
+                >
+                  <option value="">Choose {role.toLowerCase()}…</option>
+                  {labels[i].map((it) => (
+                    <option value={it.id} key={it.id}>
+                      {it.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
+            {!!Object.keys(part.dims).length && <h4>Parameters</h4>}
+            {Object.entries(part.dims).map(([name, n]) => (
+              <label className="field" key={name}>
+                <span>{name}</span>
+                {axisIndex(kind, name) ? (
+                  <select
+                    aria-label={"Feature " + name}
+                    value={n}
+                    onChange={(e) => dimension(name, e.target.value)}
+                  >
+                    {["X", "Y", "Z"].map((a, i) => (
+                      <option value={i} key={a}>
+                        {a}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <div>
+                    <input
+                      aria-label={"Feature " + name}
+                      type="number"
+                      step="any"
+                      value={fields[name] ?? String(n)}
+                      onChange={(e) => dimension(name, e.target.value)}
+                    />
+                    <small>{unitsFor(kind, name)}</small>
+                  </div>
+                )}
+              </label>
+            ))}
+            {part.dims.Face !== undefined && (
+              <p>
+                Face numbers refer to the source topology. Check the preview
+                after changing the source.
+              </p>
+            )}
+            {part.dependencies.length > 0 && part.kind !== "Instance" && (
+              <p>
+                Applying hides the inputs and keeps them linked to the result.
+              </p>
+            )}
+          </>
         )}
       </div>
+      {!needsSketch && (
+        <div
+          role="status"
+          className={"feature-report" + (status?.error ? " problem" : "")}
+        >
+          {status?.mesh ? (
+            <>
+              <strong>
+                <CircleCheck />
+                Valid solid preview
+              </strong>
+              <div className="stat">
+                Volume<b>{fmt(status.mesh.volume)} mm³</b>
+              </div>
+              <div className="stat">
+                Area<b>{fmt(status.mesh.area)} mm²</b>
+              </div>
+            </>
+          ) : status?.error ? (
+            <>
+              <strong>
+                <CircleAlert />
+                Cannot build feature
+              </strong>
+              {status.error}
+            </>
+          ) : (
+            <strong>
+              <Box />
+              Building preview…
+            </strong>
+          )}
+        </div>
+      )}
 
       <div className="feature-actions">
         <button onClick={cancel}>Cancel</button>

@@ -67,6 +67,7 @@ export async function analysisTest({
     .slice(1);
   const peak = Math.max(...rows.map((row) => Number(row.split(",")[6])));
   assert.ok(peak > 0);
+  await modal.getByText("Advanced", { exact: true }).click();
   await click("Strain");
   await click("Displacement");
   await page.screenshot({

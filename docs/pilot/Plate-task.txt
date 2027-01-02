@@ -1,0 +1,9 @@
+FIRST PLATE
+
+From the start screen, try the two-minute plate tutorial. Use it to
+make an 80 × 40 mm plate, 6 mm thick, with two 8 mm through holes.
+Export a STEP file you could share with a teammate.
+
+Use the app as you normally would. Two minutes is an estimate, not
+a deadline. Say what you are looking for when you hesitate. Stop at
+any time. We are testing the app.

@@ -41,6 +41,18 @@ After **Check convergence** or **Run arm check**, the results show two columns. 
 
 These limits are numerical checks. They do not certify strength or validate a physical test. **Report** includes the individual checks and all three probe axes. Reopened projects use the stored mesh values and show these checks as historical until you solve again.
 
+## Refine the marked peak
+
+Read **Deflection**, **Stress** and **Can I trust this?** first. The stress view marks the highest sampled surface stress. The global maximum can occur elsewhere. Hover over a face label or focus it with the keyboard to highlight that face on the mesh.
+
+**Refine here and rerun** targets half-size elements on the indicated CAD face. It reruns the three static meshes. If you are viewing a live arm check, it also reruns the paired vibration comparison with the same refinement. Cancel a run to keep the previous results. A face can only be marked once. If the peak is still moving, review the support and reduce the global size where practical.
+
+![Surface peak and refinement on the 10 N example](arm-refine.png)
+
+On Windows, the guided 10 N Kestrel example marked F7. The final stress change decreased from 44.02% to 17.6% after local refinement. This still exceeded 5%. A clamp edge can remain sensitive even on a finer mesh. Use **Advanced** for strain, residuals, strain energy, mesh counts and reactions.
+
+If the calculation fails, follow the suggestion above the bottom toolbar. **Technical details** contains the original diagnostic. For a missing solver in a source checkout, run `npm run setup:analysis` and restart the desktop app.
+
 ## Check the speed range
 
 Choose **View vibration** after an arm check. For a standalone **Modal vibration** study choose **Check convergence**. The ordinary **Solve modal** button uses a single mesh. In the results, expand **Frequencies by mesh** to see all three sets of frequencies and the element counts.

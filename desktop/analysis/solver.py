@@ -426,6 +426,8 @@ if __name__=="__main__":
         if not lib.is_dir():
             import platform
             target="win" if os.name=="nt" else ("aarch64" if platform.machine()=="arm64" else "x86_64")
+            if sys.platform == "linux":
+                target = "linux-x86_64"
             lib=lib.parents[2]/".cache"/("solver-"+target)/"site"
         sys.path.insert(0,str(lib))
         sys.path.insert(0,str(Path(__file__).resolve().parent))

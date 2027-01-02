@@ -2,6 +2,10 @@
 
 This is a test kit. The blank rows represent space for observations. There are no participant results yet.
 
+## First plate pilot
+
+For the separate beginner exercise, recruit five people who have never seen the application. Follow the consent and privacy steps below. Start each session at the 0.15.0 start screen in a clean profile. Give each participant only the [plate task](Plate-task.txt) and observe without hints. Let them stop whenever they wish. Record the first hesitation and elapsed time in a private copy of [Plate observations](Plate-observations.csv). Mark assisted steps separately. Check the exported STEP file for one 80 × 40 × 6 mm solid with two 8 mm through holes. Keep the results separate from the arm workflow sessions. Prioritise repeated obstacles, then retest with new participants.
+
 ## Before a session
 
 Invite five to ten students, hobby drone builders or small-team hardware engineers. Include people new to desktop CAD. Record the app version and start the installed app with a clean test profile and an empty output folder. Keep the solved project, video and reports out of sight.

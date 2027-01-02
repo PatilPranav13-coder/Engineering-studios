@@ -14,6 +14,7 @@ import {
 import drawing from "../examples/Kestrel X4 assembly.svg?raw";
 import { version } from "../package.json";
 import "./home.css";
+import { analysisMessage } from "./analysis/messages.ts";
 
 // Reuse the visible isometric edges of the bundled manufacturing drawing.
 const paths = drawing.split('<g id="Isometric"')[1]?.split("</g>")[0] ?? "";
@@ -33,7 +34,13 @@ const choices = [
   ],
 ] as const;
 export type StartAction =
-  (typeof choices)[number][0] | "arm" | "drone" | "return" | "recover" | "help";
+  | (typeof choices)[number][0]
+  | "tutorial"
+  | "arm"
+  | "drone"
+  | "return"
+  | "recover"
+  | "help";
 export function Home({
   start,
   current,
@@ -48,6 +55,7 @@ export function Home({
   const ref = useRef<HTMLDialogElement>(null);
   const [remember, setRemember] = useState(localStorage.studioStart !== "off");
   const [error, setError] = useState("");
+  const notice = analysisMessage(error);
   const [pending, setPending] = useState<StartAction>();
   const blocked = busy || !!pending;
   const choose = async (action: StartAction) => {
@@ -181,7 +189,13 @@ export function Home({
       </div>
       {error && (
         <div role="alert" className="start-error">
-          {error}
+          {notice.text}
+          {notice.details && (
+            <details>
+              <summary>Technical details</summary>
+              {notice.details}
+            </details>
+          )}
         </div>
       )}
       <div className="start-foot">
@@ -193,6 +207,13 @@ export function Home({
           />
           Show on startup
         </label>
+        <button
+          className="plate-start"
+          disabled={blocked}
+          onClick={() => choose("tutorial")}
+        >
+          Plate tutorial · 2 min
+        </button>
         <button disabled={blocked} onClick={() => choose("help")}>
           <Mouse />
           Workspace guide

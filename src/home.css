@@ -202,6 +202,42 @@
   text-overflow: ellipsis;
   display: block;
 }
+.start-foot .plate-start {
+  color: var(--accent);
+  white-space: nowrap;
+}
+.plate-step,
+.plate-export {
+  padding: 12px;
+  border: 1px solid var(--border);
+  background: var(--active);
+  color: var(--text);
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 12px 0;
+}
+.plate-step strong,
+.plate-export strong {
+  color: var(--accent);
+  font-size: 13px;
+}
+.plate-step p {
+  margin: 7px 0 10px;
+}
+.plate-export {
+  flex-shrink: 0;
+  margin: 12px;
+}
+.plate-export span {
+  display: block;
+  margin: 5px 0 9px;
+}
+.plate-step button,
+.plate-export button {
+  padding: 6px 9px;
+  font-size: 12px;
+}
 .start-back svg {
   vertical-align: middle;
   margin-left: 5px;

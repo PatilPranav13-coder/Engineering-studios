@@ -49,6 +49,8 @@ jobs:
       - run: node tests/graphics.mjs
       - run: node tests/viewport-recovery.mjs
       - run: node tests/start.mjs
+      - run: node tests/plate-tutorial.mjs
+      - run: node tests/arm-help.mjs
       - run: node tests/recovery.mjs
       - run: npm run smoke -- --arm
       - run: npm run smoke -- --trajectory
@@ -66,6 +68,21 @@ jobs:
           name: EngineeringStudio-Windows
           path: release/
           if-no-files-found: error
+  linux-source:
+    name: Linux source solver
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - uses: astral-sh/setup-uv@v7
+      - run: sudo apt-get update -qq && sudo apt-get install -y libglu1-mesa
+      - run: npm ci --ignore-scripts
+      - run: npm run setup:analysis
+      - run: npm run test:physics
   reference:
     name: Independent beam benchmark
     runs-on: ubuntu-24.04
