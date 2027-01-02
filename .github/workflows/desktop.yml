@@ -84,7 +84,7 @@ jobs:
       - run: npm run setup:analysis
       - run: npm run test:physics
   reference:
-    name: Independent beam benchmark
+    name: CalculiX beam and Kestrel benchmarks
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -101,6 +101,17 @@ jobs:
         with:
           name: beam-benchmark
           path: beam-comparison.md
+          if-no-files-found: error
+      - name: Compare the Kestrel arm on three meshes
+        run: python tests/compare_arm_ccx.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arm-benchmark
+          path: |
+            .artifacts/arm-reference/*.inp
+            .artifacts/arm-reference/*.dat
+            .artifacts/arm-reference/comparison.md
           if-no-files-found: error
   preview:
     name: Windows portable prerelease

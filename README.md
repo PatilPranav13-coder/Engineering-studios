@@ -49,6 +49,8 @@ Version 0.14.8 shows how much each result changed on the first and second mesh r
 
 [Download the 8 N example project](examples/Kestrel%20X4%20-%20probe.estudio) · [Read the 8 N stress report](docs/kestrel-stress.txt) · [See the 10 N guided example](docs/mesh-changes.png)
 
+[Compare the arm with CalculiX](docs/arm-reference.md) on three meshes. The check covers probe motion, motor hole displacement and stress across the surface. The saved arm's peak stress still varies by 44% on the final refinement.
+
 ### Check the motor speed range
 
 In **View vibration**, open **Frequencies by mesh** to see how much the predictions move. Engineering Studio 0.14.10 flags a crossing that shifts across either end of the selected speed range, even when each frequency change is small. [See the Kestrel example](docs/analysis.md#check-the-speed-range) or [read the vibration report](docs/kestrel-vibration.txt).
