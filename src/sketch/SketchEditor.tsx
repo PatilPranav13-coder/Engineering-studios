@@ -1352,49 +1352,54 @@ export function SketchEditor({
               </button>
             </>
           )}
-          {!drawing && !choice && (
-            <>
-              <h4>Sketch setup</h4>
-              {!entities.length && (
-                <button
-                  className="sk-action"
-                  onClick={() => {
-                    const g = drivenPlate();
-                    store(g, g.entities[0].id);
-                    pan([0, 0]);
-                    magnify(Math.min((w - 60) / 148, h / 107));
-                    showRelations(true);
-                  }}
-                >
-                  <L.Link2 />
-                  Constrained plate
-                </button>
-              )}
-              {!entities.length && (
-                <button
-                  className="sk-action"
-                  onClick={() => {
-                    const es = plate();
-                    store({ entities: es }, es[0].id);
-                    pan([0, 0]);
-                    magnify(Math.min(w / 142, h / 102));
-                  }}
-                >
-                  <L.Component />
-                  Mounting plate
-                </button>
-              )}
-              <p>
-                Click to draw. Shift-drag to pan and scroll to zoom. Press Esc
-                to cancel the current tool.
-              </p>
-              {s.plane === "Face" && (
+          {!tutorial &&
+            !choice &&
+            (!drawing || (!entities.length && !points.length)) && (
+              <>
+                <h4>Sketch setup</h4>
+                {!entities.length && (
+                  <button
+                    className="sk-action"
+                    onClick={() => {
+                      const g = drivenPlate();
+                      switchTool("Select", g.entities[0].id);
+                      store(g, g.entities[0].id);
+                      pan([0, 0]);
+                      magnify(Math.min((w - 60) / 148, h / 107));
+                      showRelations(true);
+                    }}
+                  >
+                    <L.Link2 />
+                    Constrained plate
+                  </button>
+                )}
+                {!entities.length && (
+                  <button
+                    className="sk-action"
+                    onClick={() => {
+                      const es = plate();
+                      switchTool("Select", es[0].id);
+                      store({ entities: es }, es[0].id);
+                      pan([0, 0]);
+                      magnify(Math.min(w / 142, h / 102));
+                    }}
+                  >
+                    <L.Component />
+                    Mounting plate
+                  </button>
+                )}
                 <p>
-                  This plane and outline capture the selected face at creation.
+                  Click to draw. Shift-drag to pan and scroll to zoom. Press Esc
+                  to cancel the current tool.
                 </p>
-              )}
-            </>
-          )}
+                {s.plane === "Face" && (
+                  <p>
+                    This plane and outline capture the selected face at
+                    creation.
+                  </p>
+                )}
+              </>
+            )}
           {guides.length > 0 && (
             <>
               <h4>Equation guide</h4>

@@ -1,8 +1,8 @@
 # Desktop verification
 
-## Engineering Studio 0.15.0 first-use checks
+## Engineering Studio 0.15.1 first-use checks
 
-`node tests/plate-tutorial.mjs` drives the drawing tools at 1024 × 700, reimports the STEP solid and checks its volume and two cylindrical faces. It also starts from empty Extrude and returns to preview. `node tests/arm-help.mjs` checks the face highlight, Advanced section, paired refinement, and recovery instructions for a simulated missing solver in an isolated process. These are automated tests. The [observation sheet](pilot/Plate-observations.csv) is reserved for actual participants.
+`node tests/plate-tutorial.mjs` drives the drawing tools at 1024 × 700, reimports the STEP solid and checks its volume and two cylindrical faces. It also starts from empty Extrude, returns to preview and opens both plate examples directly from Rectangle mode. `node tests/arm-help.mjs` checks the face highlight, Advanced section, paired refinement, and recovery instructions for a simulated missing solver in an isolated process. These are automated tests. The [observation sheet](pilot/Plate-observations.csv) is reserved for actual participants.
 
 ## Engineering Studio 0.14.10 frequency comparison
 

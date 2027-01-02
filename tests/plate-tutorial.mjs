@@ -114,6 +114,23 @@ try {
     console.log(
       "PASS empty Extrude, sketch prompt, Rectangle, back to Extrude",
     );
+    await click("New project");
+    await p.locator(".blank-start").waitFor();
+    await click("Sketch");
+    await click("Mounting plate");
+    await sk.getByLabel("Width", { exact: true }).waitFor();
+    await click("Check profile");
+    await sk.locator(".sk-report").filter({ hasText: "5768.035406" }).waitFor();
+    await click("Discard");
+    await click("Sketch");
+    await click("Constrained plate");
+    await sk
+      .locator(".rel-status")
+      .filter({ hasText: "Fully constrained" })
+      .waitFor();
+    await click("Discard");
+    assert.deepEqual(errors, []);
+    console.log("PASS both plate examples from drawing mode");
   } catch (e) {
     await snap("failed");
     throw e;
