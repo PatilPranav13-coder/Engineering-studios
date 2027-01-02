@@ -86,8 +86,8 @@ Linux x86-64 developers can run the numerical solver from source. On Ubuntu inst
 
 ## Local packages
 
-- **Windows x64** — Open `release/0.15.1/Engineering Studio-win32-x64/Engineering Studio.exe`. Keep the directory together. For PCs that fail to initialize a GPU, start the same executable with `--software`.
-- **macOS** — Build on the target Mac to produce a native app under `release/0.15.1`. The macOS CI job extracts its ZIP and uses the restored app for desktop tests. Development bundles are unsigned and macOS may block them. Signing, notarization and installation tests on end-user devices are pending.
+- **Windows x64** — Open `release/0.15.2/Engineering Studio-win32-x64/Engineering Studio.exe`. Keep the directory together. For PCs that fail to initialize a GPU, start the same executable with `--software`.
+- **macOS** — Build on the target Mac to produce a native app under `release/0.15.2`. The macOS CI job extracts its ZIP and uses the restored app for desktop tests. Development bundles are unsigned and macOS may block them. Signing, notarization and installation tests on end-user devices are pending.
 
 
 ## Run the drone simulation lab
@@ -146,7 +146,7 @@ Choose **File → Parametric plate array** and select **Plate array**. Click **P
 
 Start a new project. Press **S**, choose **Constrained plate**, then **Finish sketch**. Press **X**, enter a depth of 8 mm and choose **Apply extrude**. Press **B** to access the other solid tools. The [modelling guide](docs/solids.md) covers face and edge picks, adding holes and testing a model after changing its sketch.
 
-After testing the Windows package, run `& .\desktop\shortcut.ps1 -Version 0.15.1` with the corresponding version to install or update the shortcut. The script refuses to replace an unrelated shortcut.
+After testing the Windows package, run `& .\desktop\shortcut.ps1 -Version 0.15.2` with the corresponding version to install or update the shortcut. The script refuses to replace an unrelated shortcut.
 
 ## Try driving dimensions
 

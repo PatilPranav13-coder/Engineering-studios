@@ -280,7 +280,11 @@ export function Relations({
               (over ? " redundant" : "")
             }
             key={r.id}
-            onPointerEnter={() => highlight(r)}
+            // Opening the list under a stationary pointer must not hide
+            // the canvas dimensions before the first interaction.
+            onPointerMove={() => {
+              if (focus?.id !== r.id) highlight(r);
+            }}
             onPointerLeave={() => highlight(undefined)}
           >
             <div>

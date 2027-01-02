@@ -128,6 +128,12 @@ try {
       .locator(".rel-status")
       .filter({ hasText: "Fully constrained" })
       .waitFor();
+    await sk.locator('[data-dimension="2"]').click();
+    assert.ok(
+      await sk
+        .getByLabel("Dimension 2", { exact: true })
+        .evaluate((el) => el === document.activeElement),
+    );
     await click("Discard");
     assert.deepEqual(errors, []);
     console.log("PASS both plate examples from drawing mode");
